@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jam Masjid Digital KHGT Muhammadiyah</title>
+    <meta name="description" content="Aplikasi jam masjid TV digital layar penuh terintegrasi API resmi KHGT Muhammadiyah dengan panel pengaturan ber-PIN, jadwal petugas Jumat, pergantian latar, dan otomasi adzan-iqamah." />
+    <meta property="og:title" content="Jam Masjid Digital KHGT Muhammadiyah" />
+    <meta property="og:description" content="Jam masjid TV digital akurat berbasis Kalender Hijriah Global Tunggal (KHGT) Muhammadiyah." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Naskh+Arabic:wght@500;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem('khgt_cached_appearance_v1');
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          var bgMap = {
+            'emerald-gold': '#061812',
+            'midnight-amber': '#08101E',
+            'warm-olive': '#F4F0E6',
+            'oled-black': '#0C0C0E'
+          };
+          var bg = bgMap[parsed && parsed.themeId] || '#0C0C0E';
+          if (
+            parsed &&
+            parsed.themeId === 'oled-black' &&
+            parsed.customThemeColors &&
+            Array.isArray(parsed.customThemeColors['oled-black']) &&
+            /^#[0-9a-fA-F]{6}$/.test(parsed.customThemeColors['oled-black'][0] || '')
+          ) {
+            bg = parsed.customThemeColors['oled-black'][0];
+          }
+          document.documentElement.style.backgroundColor = bg;
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

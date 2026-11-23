@@ -1,0 +1,178 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-syne: 'Syne', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-arabic: 'Noto Naskh Arabic', serif;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-syne {
+  font-family: var(--font-syne);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.font-arabic {
+  font-family: var(--font-arabic);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  white-space: nowrap;
+  will-change: transform;
+  animation: marquee-scroll var(--marquee-duration, 38s) linear infinite;
+}
+
+@keyframes ken-burns-slow {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.06) translate3d(-0.8%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: ken-burns-slow 28s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-ken-burns {
+    animation: none;
+  }
+}
+
+/* Custom sleek scrollbar for back panel */
+.panel-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.panel-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.panel-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.3);
+  border-radius: 9999px;
+}
+.panel-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
+/* Scoped theme synchronization for BackPanelModal & PinModal */
+.bp-themed {
+  background-color: var(--bp-canvas);
+  color: var(--bp-text);
+  border-color: var(--bp-border);
+}
+.bp-themed .bg-slate-950,
+.bp-themed .bg-slate-950\/70,
+.bp-themed .bg-slate-950\/60,
+.bp-themed .bg-slate-950\/50 {
+  background-color: var(--bp-canvas);
+}
+.bp-themed .bg-slate-900,
+.bp-themed .bg-slate-900\/80,
+.bp-themed .bg-slate-900\/70,
+.bp-themed .bg-slate-900\/60,
+.bp-themed .bg-slate-900\/50,
+.bp-themed .bg-slate-900\/40,
+.bp-themed .bg-slate-800,
+.bp-themed .bg-slate-800\/60 {
+  background-color: var(--bp-surface);
+}
+.bp-themed .border-slate-800,
+.bp-themed .border-slate-700,
+.bp-themed .border-slate-700\/70,
+.bp-themed .border-slate-600 {
+  border-color: var(--bp-border);
+}
+.bp-themed .text-white,
+.bp-themed .text-slate-100,
+.bp-themed .text-slate-200 {
+  color: var(--bp-text);
+}
+.bp-themed .text-slate-300 {
+  color: var(--bp-text-secondary);
+}
+.bp-themed .text-slate-400,
+.bp-themed .text-slate-500,
+.bp-themed .text-slate-600 {
+  color: var(--bp-text-muted);
+}
+.bp-themed .text-emerald-400,
+.bp-themed .text-emerald-300,
+.bp-themed .hover\:text-emerald-200:hover {
+  color: var(--bp-accent);
+}
+.bp-themed .bg-emerald-600 {
+  background-color: var(--bp-accent);
+  color: var(--bp-accent-on);
+}
+.bp-themed .bg-emerald-600:hover {
+  opacity: 0.9;
+}
+.bp-themed .bg-emerald-600\/20,
+.bp-themed .bg-emerald-950\/30,
+.bp-themed .bg-emerald-950\/60,
+.bp-themed .bg-emerald-500\/15 {
+  background-color: var(--bp-accent-soft);
+}
+.bp-themed .border-emerald-500,
+.bp-themed .border-emerald-500\/40,
+.bp-themed .border-emerald-500\/30,
+.bp-themed .border-emerald-800\/60 {
+  border-color: var(--bp-accent);
+}
+.bp-themed .accent-emerald-500 {
+  accent-color: var(--bp-accent);
+}
+.bp-themed input:not([type='color']):not([type='checkbox']):not([type='range']),
+.bp-themed select,
+.bp-themed textarea {
+  background-color: var(--bp-input-bg);
+  color: var(--bp-text);
+  border-color: var(--bp-border);
+}
+.bp-themed hr {
+  border-color: var(--bp-border);
+}
+

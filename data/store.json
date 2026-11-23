@@ -1,0 +1,212 @@
+{
+  "pinHash": "25780f9588b29ba4bcc43be0055ce241a7f5e8e41d02c618e6bd4c678ba18b46",
+  "isDefaultPin": true,
+  "config": {
+    "mosque": {
+      "name": "MASJID AL MUTTAQIN",
+      "subtitle": "PRM Waringinsari",
+      "address": "Jl. Raya Waringinsari, Waringinsari Barat",
+      "logoUrl": "builtin:emblem",
+      "logoSizePx": 96,
+      "showLogo": true,
+      "showName": true,
+      "showSubtitle": true,
+      "showAddress": true,
+      "logoAlign": "left"
+    },
+    "location": {
+      "cityName": "Kab. Pringsewu",
+      "province": "Lampung",
+      "districtName": "Kec. Sukoharjo",
+      "lat": -5.2748,
+      "lng": 104.9832,
+      "timezoneLabel": "WIB",
+      "timezoneOffset": 7
+    },
+    "appearance": {
+      "themeId": "oled-black",
+      "backgrounds": [
+        {
+          "id": "bg-arch",
+          "label": "Interior Mihrab & Kisi Cahaya",
+          "source": "builtin:arch",
+          "mediaType": "image",
+          "isBuiltin": true,
+          "enabled": true
+        },
+        {
+          "id": "bg-courtyard",
+          "label": "Pelataran Masjid Senja",
+          "source": "builtin:courtyard",
+          "mediaType": "image",
+          "isBuiltin": true,
+          "enabled": true
+        },
+        {
+          "id": "bg-geometric",
+          "label": "Ornamen Geometris Zamrud",
+          "source": "builtin:geometric",
+          "mediaType": "image",
+          "isBuiltin": true,
+          "enabled": true
+        },
+        {
+          "id": "bg-dawn",
+          "label": "Siluet Kubah Fajar",
+          "source": "builtin:dawn",
+          "mediaType": "image",
+          "isBuiltin": true,
+          "enabled": true
+        },
+        {
+          "id": "bg-video-mihrab",
+          "label": "Video Mihrab & Kisi Cahaya",
+          "source": "builtin:video-mihrab",
+          "mediaType": "video",
+          "isBuiltin": true,
+          "enabled": false
+        },
+        {
+          "id": "bg-video-courtyard",
+          "label": "Video Pelataran Masjid Senja",
+          "source": "builtin:video-courtyard",
+          "mediaType": "video",
+          "isBuiltin": true,
+          "enabled": false
+        },
+        {
+          "id": "bg-video-geometric",
+          "label": "Video Ornamen Geometris Zamrud",
+          "source": "builtin:video-geometric",
+          "mediaType": "video",
+          "isBuiltin": true,
+          "enabled": false
+        },
+        {
+          "id": "bg-video-dawn",
+          "label": "Video Siluet Kubah Fajar",
+          "source": "builtin:video-dawn",
+          "mediaType": "video",
+          "isBuiltin": true,
+          "enabled": false
+        }
+      ],
+      "backgroundIntervalSec": 18,
+      "scrimOpacity": 0.6,
+      "kenBurnsEnabled": true,
+      "slideIntervalSec": 12,
+      "customThemeColors": {
+        "oled-black": [
+          "#0C0C0E",
+          "#151518",
+          "#0154A4"
+        ]
+      }
+    },
+    "automation": {
+      "preAdzanMinutes": 3,
+      "adzanAlertSeconds": 60,
+      "iqamahMinutes": {
+        "shubuh": 10,
+        "dhuhur": 10,
+        "ashar": 10,
+        "magrib": 10,
+        "isya": 10
+      },
+      "shalatDimMinutes": 12,
+      "fridayKhutbahDimMinutes": 35,
+      "tarawihDimMinutes": 45,
+      "audioEnabled": true,
+      "showImsakCard": false,
+      "audioVolume": 80,
+      "adzanSoundId": "preset:alarm-adzan",
+      "iqamahSoundId": "preset:alarm-iqamah",
+      "customSounds": [],
+      "syuruqSoundId": "preset:alarm-syuruq"
+    },
+    "adjustments": {
+      "imsak": 0,
+      "shubuh": 0,
+      "terbit": 0,
+      "dhuha": 0,
+      "dhuhur": 0,
+      "ashar": 0,
+      "magrib": 0,
+      "isya": 0
+    },
+    "fridayRoster": [
+      {
+        "id": "fri-1",
+        "date": "2026-11-20",
+        "khatib": "Ustadz Dr. H. Haedar Pratama, M.Ag.",
+        "imam": "Ustadz Ahmad Fauzi, S.Pd.I.",
+        "muadzin": "Sdr. Muhammad Irfan",
+        "khutbahTheme": "Menjaga Ukhuwah dan Amanah Sosial Umat"
+      },
+      {
+        "id": "fri-2",
+        "date": "2026-11-27",
+        "khatib": "Ustadz Prof. Dr. Syamsul Hidayat",
+        "imam": "Ustadz Ahmad Fauzi, S.Pd.I.",
+        "muadzin": "Sdr. Rizky Ramadhan",
+        "khutbahTheme": "Etos Kerja Islami dan Keberkahan Rezeki"
+      },
+      {
+        "id": "fri-3",
+        "date": "2026-12-04",
+        "khatib": "Ustadz H. Ridwan Kamiluddin, Lc.",
+        "imam": "Ustadz Luqman Hakim, Al-Hafidz",
+        "muadzin": "Sdr. Muhammad Irfan",
+        "khutbahTheme": "Memakmurkan Masjid di Era Digital"
+      },
+      {
+        "id": "fri-4",
+        "date": "2026-12-11",
+        "khatib": "Ustadz Adi Nugroho, M.Pd.",
+        "imam": "Ustadz Luqman Hakim, Al-Hafidz",
+        "muadzin": "Sdr. Farhan Abdullah",
+        "khutbahTheme": "Pendidikan Keluarga Qurani Generasi Muda"
+      }
+    ],
+    "infoSlides": [
+      {
+        "id": "slide-1",
+        "category": "Pengajian Rutin",
+        "title": "Kajian Tafsir Ahad Pagi",
+        "body": "Dilaksanakan setiap hari Ahad pukul 06.00 – 07.30 WIB di ruang utama masjid. Tersedia sarapan pagi bersama jamaah.",
+        "enabled": true
+      },
+      {
+        "id": "slide-2",
+        "category": "Taman Pendidikan Al-Quran",
+        "title": "Pendaftaran Santri TPQ & Tahfidz Anak",
+        "body": "Setiap Senin, Rabu, dan Jum'at pukul 15.45 – 17.15 WIB. Pendaftaran dapat menghubungi sekretariat takmir masjid.",
+        "enabled": true
+      },
+      {
+        "id": "slide-3",
+        "category": "Kutipan Ayat",
+        "title": "Keutamaan Memakmurkan Masjid",
+        "arabicText": "إِنَّمَا يَعْمُرُ مَسَاجِدَ اللَّهِ مَنْ آمَنَ بِاللَّهِ وَالْيَوْمِ الْآخِرِ",
+        "body": "Hanya yang memakmurkan masjid-masjid Allah ialah orang-orang yang beriman kepada Allah dan hari kemudian, serta tetap mendirikan shalat.",
+        "reference": "QS. At-Taubah: 18",
+        "enabled": true
+      }
+    ],
+    "treasury": {
+      "balance": 0,
+      "weeklyIncome": 0,
+      "weeklyExpense": 0,
+      "lastUpdated": "2026-11-16",
+      "note": ""
+    },
+    "runningTexts": [
+      "SELAMAT DATANG DI MASJID AL MUTTAQIN · Jadwal Shalat Masjid TV ini tersinkronisasi dengan Sistem KHGT Muhammadiyah",
+      "PERHATIAN : Mohon matikan atau senyapkan dering alat komunikasi anda",
+      "INFAQ YU... Salurkan Infaq terbaik Anda untuk kemakmuran dan Dakwah Umat, melalui kotak amal masjid atau rekening BSI  7320 4554 07 a.n. MASJID AL MUTTAQIN",
+      "KAJIAN SYURUQ : Setiap Ahad ba'da Sholat Subuh · Terbuka untuk umum"
+    ],
+    "marqueeDurationSec": 50
+  },
+  "pinLength": 4
+}

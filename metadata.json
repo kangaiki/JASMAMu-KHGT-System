@@ -1,0 +1,6 @@
+{
+  "name": "Jam Masjid Digital KHGT Muhammadiyah",
+  "description": "Aplikasi jam masjid TV digital layar penuh terintegrasi API resmi KHGT Muhammadiyah dengan panel admin ber-PIN, jadwal petugas Jumat, pergantian latar belakang, hitung mundur adzan, jeda iqamah, dan mode layar gelap shalat.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
