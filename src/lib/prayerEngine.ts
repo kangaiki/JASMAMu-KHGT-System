@@ -6,6 +6,7 @@ import type {
   MosqueConfig,
   PrayerKey,
   PrayerPhase,
+  SundaySyuruqItem,
 } from '../types/mosque';
 
 export interface PrayerDisplayItem {
@@ -175,6 +176,19 @@ export function filterActiveFridayRoster(
     if (!item.date) return false;
     if (item.date < todayStr) return false;
     if (item.date === todayStr && khutbahDoneToday) return false;
+    return true;
+  });
+}
+
+export function filterActiveSundaySyuruqRoster(
+  roster: SundaySyuruqItem[],
+  now: Date,
+  _todayItems?: PrayerDisplayItem[]
+): SundaySyuruqItem[] {
+  const todayStr = formatLocalYmd(now);
+  return roster.filter((item) => {
+    if (!item.date) return false;
+    if (item.date < todayStr) return false;
     return true;
   });
 }

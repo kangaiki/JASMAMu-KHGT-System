@@ -320,7 +320,7 @@ export function PrayerPhaseOverlays({
             style={{ color: theme.textSecondary }}
           >
             <span className="block">Luruskan dan rapatkan Shaf</span>
-            <span className="block">Harap senyapkan nada dering telepon Anda</span>
+            <span className="block">Harap senyapkan nada dering alat komunikasi Anda</span>
           </p>
         </div>
       </div>

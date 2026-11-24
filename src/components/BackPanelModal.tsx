@@ -13,6 +13,7 @@ import {
   EyeOff,
   Film,
   Image as ImageIcon,
+  Info,
   Lock,
   Maximize2,
   Megaphone,
@@ -41,6 +42,7 @@ import {
   type MainPrayerKey,
   type MosqueConfig,
   type PrayerPhase,
+  type SundaySyuruqItem,
   type ThemePresetId,
 } from '../types/mosque';
 import { INDONESIA_CITIES } from '../data/indonesiaCities';
@@ -64,7 +66,8 @@ export type AdminTab =
   | 'automation'
   | 'friday'
   | 'content'
-  | 'security';
+  | 'security'
+  | 'about';
 
 interface BackPanelModalProps {
   isOpen: boolean;
@@ -1168,11 +1171,44 @@ export function BackPanelModal({
       khatib: 'Ustadz ...',
       imam: 'Ustadz ...',
       muadzin: 'Sdr. ...',
-      khutbahTheme: "Tema Khutbah Jum'at",
     };
     setDraft((prev) => ({
       ...prev,
       fridayRoster: [...prev.fridayRoster, newItem],
+    }));
+  }
+
+  function formatWeekdayLabelId(ymd: string): string {
+    const [y, m, d] = ymd.split('-').map(Number);
+    if (!y || !m || !d) return '';
+    const dt = new Date(y, m - 1, d);
+    return new Intl.DateTimeFormat('id-ID', { weekday: 'long' })
+      .format(dt)
+      .replace(/\bMinggu\b/g, 'Ahad')
+      .replace(/\bJumat\b/g, "Jum'at");
+  }
+
+  function addSundaySyuruq() {
+    const currentRoster = draft.sundaySyuruqRoster || [];
+    const sorted = [...currentRoster].sort((a, b) => a.date.localeCompare(b.date));
+    let nextDate: Date;
+    if (sorted.length > 0 && sorted[sorted.length - 1]?.date) {
+      const [y, m, d] = sorted[sorted.length - 1].date.split('-').map(Number);
+      nextDate = new Date(y, m - 1, d);
+      nextDate.setDate(nextDate.getDate() + 7);
+    } else {
+      nextDate = new Date();
+    }
+    const newItem: SundaySyuruqItem = {
+      id: `sun-${Date.now()}`,
+      date: formatLocalYmd(nextDate),
+      studyType: 'Kajian Syuruq',
+      speaker: 'Ustadz ...',
+      topic: 'Tema Kajian',
+    };
+    setDraft((prev) => ({
+      ...prev,
+      sundaySyuruqRoster: [...(prev.sundaySyuruqRoster || []), newItem],
     }));
   }
 
@@ -1194,9 +1230,10 @@ export function BackPanelModal({
     { id: 'identity', label: 'Masjid & Lokasi KHGT', icon: Building2 },
     { id: 'appearance', label: 'Tema & Latar Layar', icon: Palette },
     { id: 'automation', label: 'Otomasi Shalat', icon: Clock },
-    { id: 'friday', label: "Petugas Jum'at", icon: CalendarDays },
+    { id: 'friday', label: "Petugas Jum'at & Kajian", icon: CalendarDays },
     { id: 'content', label: 'Info, Kas & Ticker', icon: Megaphone },
     { id: 'security', label: 'PIN & Simulasi TV', icon: Shield },
+    { id: 'about', label: 'Tentang', icon: Info },
   ];
 
   const activeTheme = resolveThemeTokens(
@@ -2168,7 +2205,7 @@ export function BackPanelModal({
                         Koleksi Gambar/Video Latar Belakang
                       </h3>
                       <p className="text-xs text-slate-400">
-                        Centang gambar atau video yang ingin ikut berotasi di layar TV, atau unggah foto (PNG/JPG/WebP, maks. 8 MB) maupun video (MP4/WebM/MOV, maks. 50 MB) masjid sendiri.
+                        Centang gambar atau video yang ingin ikut berotasi di layar TV, atau unggah gambar (PNG/JPG/WebP, maks. 8 MB) maupun video (MP4/WebM/MOV, maks. 50 MB)
                       </p>
                     </div>
                   </div>
@@ -2208,12 +2245,34 @@ export function BackPanelModal({
                           <div className="relative aspect-video bg-slate-950">
                             {isVideo ? (
                               <video
+                                ref={(el) => {
+                                  if (el) {
+                                    el.defaultMuted = true;
+                                    el.muted = true;
+                                    el.volume = 0;
+                                  }
+                                }}
                                 src={resolveBackgroundUrl(bg.source)}
                                 autoPlay
                                 loop
                                 muted
                                 playsInline
                                 preload="metadata"
+                                onLoadedMetadata={(e) => {
+                                  e.currentTarget.defaultMuted = true;
+                                  e.currentTarget.muted = true;
+                                  e.currentTarget.volume = 0;
+                                }}
+                                onPlay={(e) => {
+                                  e.currentTarget.muted = true;
+                                  e.currentTarget.volume = 0;
+                                }}
+                                onVolumeChange={(e) => {
+                                  if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                                    e.currentTarget.muted = true;
+                                    e.currentTarget.volume = 0;
+                                  }
+                                }}
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -2289,9 +2348,9 @@ export function BackPanelModal({
                   <h3 className="font-display text-base font-bold text-white">
                     Siklus Otomatis Adzan, Iqamah & Layar Gelap Shalat
                   </h3>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                      <label className="block text-xs text-slate-400 mb-1.5">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
+                      <label className="block text-xs text-slate-400 mb-2">
                         Sorot Menjelang Adzan (menit)
                       </label>
                       <input
@@ -2311,8 +2370,8 @@ export function BackPanelModal({
                         className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono-tabular text-white"
                       />
                     </div>
-                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                      <label className="block text-xs text-slate-400 mb-1.5">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
+                      <label className="block text-xs text-slate-400 mb-2">
                         Layar Masuk Adzan (detik)
                       </label>
                       <input
@@ -2332,8 +2391,8 @@ export function BackPanelModal({
                         className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono-tabular text-white"
                       />
                     </div>
-                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                      <label className="block text-xs text-slate-400 mb-1.5">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
+                      <label className="block text-xs text-slate-400 mb-2">
                         Layar Gelap Shalat (menit)
                       </label>
                       <input
@@ -2353,8 +2412,8 @@ export function BackPanelModal({
                         className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono-tabular text-white"
                       />
                     </div>
-                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                      <label className="block text-xs text-slate-400 mb-1.5">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
+                      <label className="block text-xs text-slate-400 mb-2">
                         Layar Gelap Khutbah Jum&apos;at (menit)
                       </label>
                       <input
@@ -2374,8 +2433,8 @@ export function BackPanelModal({
                         className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono-tabular text-white"
                       />
                     </div>
-                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                      <label className="block text-xs text-slate-400 mb-1.5">
+                    <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
+                      <label className="block text-xs text-slate-400 mb-2">
                         Layar Gelap Shalat Tarawih (menit)
                       </label>
                       <input
@@ -2775,9 +2834,6 @@ export function BackPanelModal({
                     <h3 className="font-display text-base font-bold text-white">
                       Jadwal Petugas Shalat Jum&apos;at
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Sistem otomatis menyorot jadwal hari Jum&apos;at terdekat pada layar utama TV.
-                    </p>
                   </div>
                   <button
                     type="button"
@@ -2876,27 +2932,154 @@ export function BackPanelModal({
                             className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
                           />
                         </div>
-                        <div className="sm:col-span-3">
-                          <label className="block text-xs text-slate-400 mb-1">Tema Khutbah</label>
-                          <input
-                            type="text"
-                            value={item.khutbahTheme}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                fridayRoster: p.fridayRoster.map((r) =>
-                                  r.id === item.id
-                                    ? { ...r, khutbahTheme: e.target.value }
-                                    : r
-                                ),
-                              }))
-                            }
-                            className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                          />
-                        </div>
                       </div>
                     </div>
                   ))}
+                </div>
+
+                {/* Jadwal Kajian */}
+                <div className="border-t border-slate-800 pt-6 mt-6 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-white">
+                        Jadwal Kajian
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addSundaySyuruq}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Tambah Jadwal Kajian</span>
+                    </button>
+                  </div>
+
+                  <datalist id="kajian-type-suggestions">
+                    <option value="Kajian Syuruq" />
+                    <option value="Kajian Ba'da Subuh" />
+                    <option value="Kajian Ba'da Maghrib" />
+                    <option value="Kajian Ba'da Isya" />
+                    <option value="Kajian Tafsir" />
+                    <option value="Kajian Muslimah" />
+                    <option value="Pengajian Umum" />
+                  </datalist>
+
+                  <div className="space-y-4">
+                    {(draft.sundaySyuruqRoster || []).length === 0 ? (
+                      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
+                        Belum ada jadwal kajian terdaftar. Klik &quot;Tambah Jadwal Kajian&quot; untuk menambahkan jadwal.
+                      </div>
+                    ) : (
+                      (draft.sundaySyuruqRoster || []).map((item) => {
+                        const weekdayLabel = formatWeekdayLabelId(item.date);
+                        return (
+                          <div
+                            key={item.id}
+                            className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-3"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <label className="text-xs text-slate-400">Tanggal:</label>
+                                <input
+                                  type="date"
+                                  value={item.date}
+                                  onChange={(e) =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                        r.id === item.id ? { ...r, date: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                  className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs font-mono-tabular text-white"
+                                />
+                                {weekdayLabel && (
+                                  <span className="text-xs font-semibold text-emerald-400">
+                                    Hari {weekdayLabel}
+                                  </span>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDraft((p) => ({
+                                    ...p,
+                                    sundaySyuruqRoster: (p.sundaySyuruqRoster || []).filter(
+                                      (r) => r.id !== item.id
+                                    ),
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Hapus</span>
+                              </button>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                              <div>
+                                <label className="block text-xs text-slate-400 mb-1">
+                                  Jenis
+                                </label>
+                                <input
+                                  type="text"
+                                  list="kajian-type-suggestions"
+                                  value={item.studyType || ''}
+                                  onChange={(e) =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                        r.id === item.id ? { ...r, studyType: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="Contoh: Kajian Syuruq, Kajian Ba'da Maghrib"
+                                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-xs text-slate-400 mb-1">Pemateri</label>
+                                <input
+                                  type="text"
+                                  value={item.speaker}
+                                  onChange={(e) =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                        r.id === item.id ? { ...r, speaker: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="Nama pemateri kajian"
+                                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <label className="block text-xs text-slate-400 mb-1">
+                                  Tema
+                                </label>
+                                <input
+                                  type="text"
+                                  value={item.topic}
+                                  onChange={(e) =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                        r.id === item.id ? { ...r, topic: e.target.value } : r
+                                      ),
+                                    }))
+                                  }
+                                  placeholder="Judul / tema kajian"
+                                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -2908,7 +3091,7 @@ export function BackPanelModal({
                 <section className="space-y-3">
                   <div>
                     <h3 className="font-display text-base font-bold text-white">
-                      Laporan Kas & Infak Masjid
+                      Laporan Kas & Infaq Masjid
                     </h3>
                     <p className="text-xs text-slate-400 mt-0.5">
                       Isi Saldo Kas dengan 0 apabila tidak ingin menampilkan kartu Laporan Kas Masjid di layar TV.
@@ -3000,7 +3183,7 @@ export function BackPanelModal({
                 <section className="space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-base font-bold text-white">
-                      Slide Pengumuman, Kajian & Kutipan Ayat
+                      Slide Layar Utama
                     </h3>
                     <button
                       type="button"
@@ -3134,7 +3317,7 @@ export function BackPanelModal({
                 <section className="space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="font-display text-base font-bold text-white">
-                      Teks Berjalan (Running Text Bawah)
+                      Teks Berjalan
                     </h3>
                     <div className="flex items-center gap-3">
                       <label className="text-xs text-slate-400">
@@ -3147,7 +3330,7 @@ export function BackPanelModal({
                           onChange={(e) =>
                             setDraft((p) => ({
                               ...p,
-                              marqueeDurationSec: Math.max(15, Number(e.target.value) || 42),
+                              marqueeDurationSec: Math.max(15, Number(e.target.value) || 75),
                             }))
                           }
                           className="ml-2 w-16 rounded bg-slate-900 border border-slate-700 px-2 py-1 text-xs font-mono-tabular text-white"
@@ -3376,6 +3559,45 @@ export function BackPanelModal({
                     )}
                     <span>{isFullscreen ? 'Keluar Mode Layar Penuh' : 'Aktifkan Mode Layar Penuh TV'}</span>
                   </button>
+                </section>
+              </div>
+            )}
+
+            {/* TAB 7: ABOUT */}
+            {activeTab === 'about' && (
+              <div className="space-y-6 max-w-4xl">
+                <section className="space-y-4">
+                  <h3 className="font-display text-base font-bold text-white">
+                    Tentang Aplikasi
+                  </h3>
+
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-slate-800 pb-4">
+                      <div>
+                        <div className="text-xs text-slate-400 mb-1">Nama Aplikasi</div>
+                        <div className="font-display text-base font-bold text-white">
+                          JASMATV Muhammadiyah KHGT System
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-slate-400 mb-1">Versi</div>
+                        <div className="font-mono-tabular text-base font-bold text-emerald-400">
+                          v1.0.0
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div className="text-xs text-slate-400 mb-1.5">Keterangan Aplikasi</div>
+                      <p className="text-sm text-slate-200 leading-relaxed">
+                        Aplikasi jam sholat masjid TV digital layar penuh terintegrasi dengan{' '}
+                        <span className="font-mono-tabular text-emerald-400">
+                          https://api-khgt.muhammadiyah.or.id/
+                        </span>{' '}
+                        menggunakan panel admin ber-PIN, jadwal petugas Jumat, pergantian latar belakang, hitung mundur adzan, jeda iqamah, dan mode layar gelap shalat.
+                      </p>
+                    </div>
+                  </div>
                 </section>
               </div>
             )}

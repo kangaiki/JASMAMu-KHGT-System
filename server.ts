@@ -94,6 +94,57 @@ function getUpcomingFridays(): Array<{ date: string; label: string }> {
   return result;
 }
 
+function getUpcomingSundays(): Array<{ date: string; label: string }> {
+  const result: Array<{ date: string; label: string }> = [];
+  const cursor = new Date();
+  while (cursor.getDay() !== 0) {
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  for (let i = 0; i < 4; i++) {
+    const dt = new Date(cursor);
+    dt.setDate(cursor.getDate() + i * 7);
+    result.push({
+      date: formatDateYmd(dt),
+      label: `Ahad ${i + 1}`,
+    });
+  }
+  return result;
+}
+
+function buildDefaultSundaySyuruqRoster(): MosqueConfig['sundaySyuruqRoster'] {
+  const sundays = getUpcomingSundays();
+  return [
+    {
+      id: 'sun-1',
+      date: sundays[0].date,
+      studyType: 'Kajian Syuruq',
+      speaker: 'Ustadz Dr. H. Haedar Pratama, M.Ag.',
+      topic: 'Tadabbur QS. Ali Imran: Membangun Ketahanan Keluarga',
+    },
+    {
+      id: 'sun-2',
+      date: sundays[1].date,
+      studyType: 'Kajian Syuruq',
+      speaker: 'Ustadz Prof. Dr. Syamsul Hidayat',
+      topic: 'Fikih Ibadah Harian Menurut HPT Muhammadiyah',
+    },
+    {
+      id: 'sun-3',
+      date: sundays[2].date,
+      studyType: 'Kajian Syuruq',
+      speaker: 'Ustadz H. Ridwan Kamiluddin, Lc.',
+      topic: 'Siroh Nabawiyah: Keteladanan Dakwah di Madinah',
+    },
+    {
+      id: 'sun-4',
+      date: sundays[3].date,
+      studyType: 'Kajian Syuruq',
+      speaker: 'Ustadz Adi Nugroho, M.Pd.',
+      topic: 'Menjaga Kebersihan Hati dan Adab Bermuamalah',
+    },
+  ];
+}
+
 function buildDefaultConfig(): MosqueConfig {
   const fridays = getUpcomingFridays();
   return {
@@ -229,7 +280,6 @@ function buildDefaultConfig(): MosqueConfig {
         khatib: 'Ustadz Dr. H. Haedar Pratama, M.Ag.',
         imam: 'Ustadz Ahmad Fauzi, S.Pd.I.',
         muadzin: 'Sdr. Muhammad Irfan',
-        khutbahTheme: 'Menjaga Ukhuwah dan Amanah Sosial Umat',
       },
       {
         id: 'fri-2',
@@ -237,7 +287,6 @@ function buildDefaultConfig(): MosqueConfig {
         khatib: 'Ustadz Prof. Dr. Syamsul Hidayat',
         imam: 'Ustadz Ahmad Fauzi, S.Pd.I.',
         muadzin: 'Sdr. Rizky Ramadhan',
-        khutbahTheme: 'Etos Kerja Islami dan Keberkahan Rezeki',
       },
       {
         id: 'fri-3',
@@ -245,7 +294,6 @@ function buildDefaultConfig(): MosqueConfig {
         khatib: 'Ustadz H. Ridwan Kamiluddin, Lc.',
         imam: 'Ustadz Luqman Hakim, Al-Hafidz',
         muadzin: 'Sdr. Muhammad Irfan',
-        khutbahTheme: 'Memakmurkan Masjid di Era Digital',
       },
       {
         id: 'fri-4',
@@ -253,22 +301,15 @@ function buildDefaultConfig(): MosqueConfig {
         khatib: 'Ustadz Adi Nugroho, M.Pd.',
         imam: 'Ustadz Luqman Hakim, Al-Hafidz',
         muadzin: 'Sdr. Farhan Abdullah',
-        khutbahTheme: 'Pendidikan Keluarga Qurani Generasi Muda',
       },
     ],
+    sundaySyuruqRoster: buildDefaultSundaySyuruqRoster(),
     infoSlides: [
       {
         id: 'slide-1',
         category: 'Pengajian Rutin',
-        title: 'Kajian Tafsir Ahad Pagi',
-        body: 'Dilaksanakan setiap hari Ahad pukul 06.00 – 07.30 WIB di ruang utama masjid. Tersedia sarapan pagi bersama jamaah.',
-        enabled: true,
-      },
-      {
-        id: 'slide-2',
-        category: 'Taman Pendidikan Al-Quran',
-        title: 'Pendaftaran Santri TPQ & Tahfidz Anak',
-        body: "Setiap Senin, Rabu, dan Jum'at pukul 15.45 – 17.15 WIB. Pendaftaran dapat menghubungi sekretariat takmir masjid.",
+        title: 'KAJIAN SYURUQ',
+        body: "Dilaksanakan setiap hari Ahad ba'da Sholat Subuh",
         enabled: true,
       },
       {
@@ -290,11 +331,11 @@ function buildDefaultConfig(): MosqueConfig {
     },
     runningTexts: [
       'SELAMAT DATANG DI MASJID AL MUTTAQIN · Jadwal Shalat Masjid TV ini tersinkronisasi dengan Sistem KHGT Muhammadiyah',
-      'PERHATIAN : Mohon matikan atau senyapkan dering alat komunikasi anda',
-      'INFAQ YU... Salurkan Infaq terbaik Anda untuk kemakmuran dan Dakwah Umat, melalui kotak amal masjid atau rekening BSI  7320 4554 07 a.n. MASJID AL MUTTAQIN',
+      'PERHATIAN : Harap senyapkan nada dering alat komunikasi Anda',
+      'INFAQ YU... Salurkan Infaq terbaik Anda untuk kemakmuran dan Dakwah Umat, melalui rekening BSI  7320 4554 07 a.n. MASJID AL MUTTAQIN',
       "KAJIAN SYURUQ : Setiap Ahad ba'da Sholat Subuh · Terbuka untuk umum",
     ],
-    marqueeDurationSec: 42,
+    marqueeDurationSec: 75,
   };
 }
 
@@ -448,9 +489,22 @@ function sanitizeConfig(config: MosqueConfig): MosqueConfig {
           khatib: item.khatib,
           imam: item.imam,
           muadzin: item.muadzin,
-          khutbahTheme: item.khutbahTheme,
         }))
       : [],
+    sundaySyuruqRoster: Array.isArray(config.sundaySyuruqRoster)
+      ? config.sundaySyuruqRoster.map((item) => ({
+          id: String(item.id || `sun-${Date.now()}`),
+          date: String(item.date || ''),
+          studyType: String(item.studyType || 'Kajian Syuruq'),
+          speaker: String(item.speaker || ''),
+          topic: String(item.topic || ''),
+        }))
+      : buildDefaultSundaySyuruqRoster(),
+    marqueeDurationSec:
+      typeof config.marqueeDurationSec === 'number' &&
+      Number.isFinite(config.marqueeDurationSec)
+        ? Math.min(120, Math.max(15, Math.round(config.marqueeDurationSec)))
+        : 75,
   };
 }
 

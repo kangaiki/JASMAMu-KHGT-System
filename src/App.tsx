@@ -472,7 +472,7 @@ export default function App() {
           className="font-syne text-xl font-extrabold uppercase tracking-tight"
           style={{ color: splashTheme.accent }}
         >
-          Menyiapkan Jam Masjid Digital KHGT Muhammadiyah...
+          Menyiapkan JASMATV Muhammadiyah KHGT System...
         </div>
         <div className="mt-2 text-xs" style={{ color: splashTheme.textMuted }}>
           Menghubungkan jadwal shalat resmi api-khgt.muhammadiyah.or.id

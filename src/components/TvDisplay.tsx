@@ -8,6 +8,7 @@ import {
 } from '../lib/defaultBackgrounds';
 import {
   filterActiveFridayRoster,
+  filterActiveSundaySyuruqRoster,
   formatLocalYmd,
   formatSecondsMs,
   type PrayerCycleState,
@@ -27,25 +28,39 @@ const BackgroundVideoLayer = memo(function BackgroundVideoLayer({
 }: BackgroundVideoLayerProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
+  const enforceSilence = (el: HTMLVideoElement | null) => {
+    if (!el) return;
+    el.defaultMuted = true;
+    el.muted = true;
+    el.volume = 0;
+  };
+
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
+    enforceSilence(el);
     if (isCurrent) {
       void el.play().catch(() => {});
     } else {
       el.pause();
     }
-  }, [isCurrent]);
+  }, [isCurrent, src]);
 
   return (
     <video
-      ref={videoRef}
+      ref={(el) => {
+        videoRef.current = el;
+        enforceSilence(el);
+      }}
       src={src}
       autoPlay={isCurrent}
       loop
       muted
       playsInline
       preload="auto"
+      onLoadedMetadata={(e) => enforceSilence(e.currentTarget)}
+      onPlay={(e) => enforceSilence(e.currentTarget)}
+      onVolumeChange={(e) => enforceSilence(e.currentTarget)}
       onError={onError}
       className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
         isCurrent ? 'opacity-100' : 'opacity-0'
@@ -91,6 +106,21 @@ function formatCompactDateId(ymd: string): string {
     month: 'short',
     year: 'numeric',
   }).format(dt);
+}
+
+function formatWeekdayAndDateId(ymd: string): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  if (!y || !m || !d) return ymd;
+  const dt = new Date(y, m - 1, d);
+  return new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  })
+    .format(dt)
+    .replace(/\bMinggu\b/g, 'Ahad')
+    .replace(/\bJumat\b/g, "Jum'at");
 }
 
 function resolveActiveHijriLabel(
@@ -209,6 +239,7 @@ export function TvDisplay({
   const [bgIndex, setBgIndex] = useState(0);
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [slideIndex, setSlideIndex] = useState(0);
+  const [rosterView, setRosterView] = useState<'friday' | 'sunday'>('friday');
 
   const activeBackgrounds = useMemo(
     () => config.appearance.backgrounds.filter((b) => b.enabled),
@@ -236,6 +267,34 @@ export function TvDisplay({
     const sorted = [...active].sort((a, b) => a.date.localeCompare(b.date));
     return sorted[0] || null;
   }, [config, cycleState.todayItems, now]);
+
+  // Closest upcoming Sunday Kajian Syuruq
+  const upcomingSunday = useMemo(() => {
+    const active = filterActiveSundaySyuruqRoster(
+      config.sundaySyuruqRoster || [],
+      now,
+      cycleState.todayItems
+    );
+    const sorted = [...active].sort((a, b) => a.date.localeCompare(b.date));
+    return sorted[0] || null;
+  }, [config.sundaySyuruqRoster, cycleState.todayItems, now]);
+
+  // Alternate between Petugas Jum'at and Kajian Syuruq Ahad
+  useEffect(() => {
+    if (!upcomingFriday || !upcomingSunday) return;
+    const ms = Math.max(5, config.appearance.slideIntervalSec) * 1000;
+    const timer = window.setInterval(() => {
+      setRosterView((prev) => (prev === 'friday' ? 'sunday' : 'friday'));
+    }, ms);
+    return () => window.clearInterval(timer);
+  }, [upcomingFriday, upcomingSunday, config.appearance.slideIntervalSec]);
+
+  const activeRosterMode: 'friday' | 'sunday' =
+    upcomingFriday && upcomingSunday
+      ? rosterView
+      : upcomingSunday
+        ? 'sunday'
+        : 'friday';
 
   const enabledInfoSlides = useMemo(
     () => config.infoSlides.filter((s) => s.enabled),
@@ -642,7 +701,7 @@ export function TvDisplay({
             </div>
           )}
 
-          {/* Right Card (1fr): Petugas Jumat Mendatang */}
+          {/* Right Card (1fr): Bergantian antara Petugas Jum'at & Kajian Syuruq Ahad */}
           <div
             className="border p-5 xl:p-6 flex flex-col justify-between min-h-[144px]"
             style={{
@@ -650,69 +709,150 @@ export function TvDisplay({
               backgroundColor: theme.surfaceElevatedBg,
             }}
           >
-            <div className="flex items-center justify-between gap-2 mb-3 text-[16px]">
-              <div
-                className="font-mono-tabular text-[16px] uppercase tracking-[0.15em] font-bold"
-                style={{ color: theme.textMuted }}
-              >
-                Petugas Jum&apos;at Mendatang
-              </div>
-              {upcomingFriday && (
-                <div
-                  className="font-mono-tabular text-[16px] font-bold uppercase tracking-wider"
-                  style={{ color: theme.accent }}
-                >
-                  {formatCompactDateId(upcomingFriday.date)}
+            {activeRosterMode === 'sunday' && upcomingSunday ? (
+              <>
+                <div className="flex items-center justify-between gap-2 mb-3 text-[16px]">
+                  <div
+                    className="font-mono-tabular text-[16px] uppercase tracking-[0.15em] font-bold"
+                    style={{ color: theme.textMuted }}
+                  >
+                    Jadwal Kajian
+                  </div>
+                  <div
+                    className="font-mono-tabular text-[16px] font-bold uppercase tracking-wider text-right"
+                    style={{ color: theme.accent }}
+                  >
+                    {formatWeekdayAndDateId(upcomingSunday.date)}
+                  </div>
                 </div>
-              )}
-            </div>
 
-            {upcomingFriday ? (
-              <div className="grid gap-2.5">
-                <div
-                  className="flex justify-between items-baseline gap-3 text-xs xl:text-sm border-b pb-1.5"
-                  style={{ borderColor: theme.borderColor }}
-                >
-                  <span
-                    className="uppercase text-[16px] tracking-[0.05em] shrink-0"
-                    style={{ color: theme.textMuted }}
+                <div className="grid gap-2.5">
+                  <div
+                    className="flex justify-between items-baseline gap-3 text-xs xl:text-sm border-b pb-1.5"
+                    style={{ borderColor: theme.borderColor }}
                   >
-                    Khatib
-                  </span>
-                  <span className="font-bold text-[15px] text-right truncate" style={{ color: theme.textPrimary }}>
-                    {upcomingFriday.khatib}
-                  </span>
-                </div>
-                <div
-                  className="flex justify-between items-baseline gap-3 text-xs xl:text-sm border-b pb-1.5"
-                  style={{ borderColor: theme.borderColor }}
-                >
-                  <span
-                    className="uppercase text-[16px] tracking-[0.05em] shrink-0"
-                    style={{ color: theme.textMuted }}
+                    <span
+                      className="uppercase text-[16px] tracking-[0.05em] shrink-0"
+                      style={{ color: theme.textMuted }}
+                    >
+                      Jenis
+                    </span>
+                    <span
+                      className="font-bold text-[15px] text-right truncate"
+                      style={{ color: theme.textPrimary }}
+                    >
+                      {upcomingSunday.studyType || 'Kajian Syuruq'}
+                    </span>
+                  </div>
+                  <div
+                    className="flex justify-between items-baseline gap-3 text-xs xl:text-sm border-b pb-1.5"
+                    style={{ borderColor: theme.borderColor }}
                   >
-                    Imam
-                  </span>
-                  <span className="font-bold text-[15px] text-right truncate" style={{ color: theme.textPrimary }}>
-                    {upcomingFriday.imam}
-                  </span>
+                    <span
+                      className="uppercase text-[16px] tracking-[0.05em] shrink-0"
+                      style={{ color: theme.textMuted }}
+                    >
+                      Pemateri
+                    </span>
+                    <span
+                      className="font-bold text-[15px] text-right truncate"
+                      style={{ color: theme.textPrimary }}
+                    >
+                      {upcomingSunday.speaker}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-baseline gap-3 text-xs xl:text-sm">
+                    <span
+                      className="uppercase text-[16px] tracking-[0.05em] shrink-0"
+                      style={{ color: theme.textMuted }}
+                    >
+                      Tema
+                    </span>
+                    <span
+                      className="font-bold text-[15px] text-right leading-snug line-clamp-2"
+                      style={{ color: theme.textPrimary }}
+                    >
+                      {upcomingSunday.topic}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between items-baseline gap-3 text-xs xl:text-sm">
-                  <span
-                    className="uppercase text-[16px] tracking-[0.05em] shrink-0"
-                    style={{ color: theme.textMuted }}
-                  >
-                    Muadzin
-                  </span>
-                  <span className="font-bold text-[15px] text-right truncate" style={{ color: theme.textPrimary }}>
-                    {upcomingFriday.muadzin}
-                  </span>
-                </div>
-              </div>
+              </>
             ) : (
-              <div className="text-xs my-auto" style={{ color: theme.textMuted }}>
-                Belum ada jadwal petugas Shalat Jum&apos;at terdaftar.
-              </div>
+              <>
+                <div className="flex items-center justify-between gap-2 mb-3 text-[16px]">
+                  <div
+                    className="font-mono-tabular text-[16px] uppercase tracking-[0.15em] font-bold"
+                    style={{ color: theme.textMuted }}
+                  >
+                    Petugas Jum&apos;at Mendatang
+                  </div>
+                  {upcomingFriday && (
+                    <div
+                      className="font-mono-tabular text-[16px] font-bold uppercase tracking-wider"
+                      style={{ color: theme.accent }}
+                    >
+                      {formatCompactDateId(upcomingFriday.date)}
+                    </div>
+                  )}
+                </div>
+
+                {upcomingFriday ? (
+                  <div className="grid gap-2.5">
+                    <div
+                      className="flex justify-between items-baseline gap-3 text-xs xl:text-sm border-b pb-1.5"
+                      style={{ borderColor: theme.borderColor }}
+                    >
+                      <span
+                        className="uppercase text-[16px] tracking-[0.05em] shrink-0"
+                        style={{ color: theme.textMuted }}
+                      >
+                        Khatib
+                      </span>
+                      <span
+                        className="font-bold text-[15px] text-right truncate"
+                        style={{ color: theme.textPrimary }}
+                      >
+                        {upcomingFriday.khatib}
+                      </span>
+                    </div>
+                    <div
+                      className="flex justify-between items-baseline gap-3 text-xs xl:text-sm border-b pb-1.5"
+                      style={{ borderColor: theme.borderColor }}
+                    >
+                      <span
+                        className="uppercase text-[16px] tracking-[0.05em] shrink-0"
+                        style={{ color: theme.textMuted }}
+                      >
+                        Imam
+                      </span>
+                      <span
+                        className="font-bold text-[15px] text-right truncate"
+                        style={{ color: theme.textPrimary }}
+                      >
+                        {upcomingFriday.imam}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-baseline gap-3 text-xs xl:text-sm">
+                      <span
+                        className="uppercase text-[16px] tracking-[0.05em] shrink-0"
+                        style={{ color: theme.textMuted }}
+                      >
+                        Muadzin
+                      </span>
+                      <span
+                        className="font-bold text-[15px] text-right truncate"
+                        style={{ color: theme.textPrimary }}
+                      >
+                        {upcomingFriday.muadzin}
+                      </span>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-xs my-auto" style={{ color: theme.textMuted }}>
+                    Belum ada jadwal petugas Shalat Jum&apos;at maupun Jadwal Kajian terdaftar.
+                  </div>
+                )}
+              </>
             )}
           </div>
         </section>

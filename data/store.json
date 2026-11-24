@@ -140,47 +140,66 @@
         "date": "2026-11-20",
         "khatib": "Ustadz Dr. H. Haedar Pratama, M.Ag.",
         "imam": "Ustadz Ahmad Fauzi, S.Pd.I.",
-        "muadzin": "Sdr. Muhammad Irfan",
-        "khutbahTheme": "Menjaga Ukhuwah dan Amanah Sosial Umat"
+        "muadzin": "Sdr. Muhammad Irfan"
       },
       {
         "id": "fri-2",
         "date": "2026-11-27",
         "khatib": "Ustadz Prof. Dr. Syamsul Hidayat",
         "imam": "Ustadz Ahmad Fauzi, S.Pd.I.",
-        "muadzin": "Sdr. Rizky Ramadhan",
-        "khutbahTheme": "Etos Kerja Islami dan Keberkahan Rezeki"
+        "muadzin": "Sdr. Rizky Ramadhan"
       },
       {
         "id": "fri-3",
         "date": "2026-12-04",
         "khatib": "Ustadz H. Ridwan Kamiluddin, Lc.",
         "imam": "Ustadz Luqman Hakim, Al-Hafidz",
-        "muadzin": "Sdr. Muhammad Irfan",
-        "khutbahTheme": "Memakmurkan Masjid di Era Digital"
+        "muadzin": "Sdr. Muhammad Irfan"
       },
       {
         "id": "fri-4",
         "date": "2026-12-11",
         "khatib": "Ustadz Adi Nugroho, M.Pd.",
         "imam": "Ustadz Luqman Hakim, Al-Hafidz",
-        "muadzin": "Sdr. Farhan Abdullah",
-        "khutbahTheme": "Pendidikan Keluarga Qurani Generasi Muda"
+        "muadzin": "Sdr. Farhan Abdullah"
+      }
+    ],
+    "sundaySyuruqRoster": [
+      {
+        "id": "sun-1",
+        "date": "2026-11-22",
+        "studyType": "Kajian Syuruq",
+        "speaker": "Ustadz Dr. H. Haedar Pratama, M.Ag.",
+        "topic": "Tadabbur QS. Ali Imran: Membangun Ketahanan Keluarga"
+      },
+      {
+        "id": "sun-2",
+        "date": "2026-11-29",
+        "studyType": "Kajian Syuruq",
+        "speaker": "Ustadz Prof. Dr. Syamsul Hidayat",
+        "topic": "Fikih Ibadah Harian Menurut HPT Muhammadiyah"
+      },
+      {
+        "id": "sun-3",
+        "date": "2026-12-06",
+        "studyType": "Kajian Syuruq",
+        "speaker": "Ustadz H. Ridwan Kamiluddin, Lc.",
+        "topic": "Siroh Nabawiyah: Keteladanan Dakwah di Madinah"
+      },
+      {
+        "id": "sun-4",
+        "date": "2026-12-13",
+        "studyType": "Kajian Syuruq",
+        "speaker": "Ustadz Adi Nugroho, M.Pd.",
+        "topic": "Menjaga Kebersihan Hati dan Adab Bermuamalah"
       }
     ],
     "infoSlides": [
       {
         "id": "slide-1",
         "category": "Pengajian Rutin",
-        "title": "Kajian Tafsir Ahad Pagi",
-        "body": "Dilaksanakan setiap hari Ahad pukul 06.00 – 07.30 WIB di ruang utama masjid. Tersedia sarapan pagi bersama jamaah.",
-        "enabled": true
-      },
-      {
-        "id": "slide-2",
-        "category": "Taman Pendidikan Al-Quran",
-        "title": "Pendaftaran Santri TPQ & Tahfidz Anak",
-        "body": "Setiap Senin, Rabu, dan Jum'at pukul 15.45 – 17.15 WIB. Pendaftaran dapat menghubungi sekretariat takmir masjid.",
+        "title": "KAJIAN SYURUQ",
+        "body": "Dilaksanakan setiap hari Ahad ba'da Sholat Subuh",
         "enabled": true
       },
       {
@@ -202,11 +221,11 @@
     },
     "runningTexts": [
       "SELAMAT DATANG DI MASJID AL MUTTAQIN · Jadwal Shalat Masjid TV ini tersinkronisasi dengan Sistem KHGT Muhammadiyah",
-      "PERHATIAN : Mohon matikan atau senyapkan dering alat komunikasi anda",
-      "INFAQ YU... Salurkan Infaq terbaik Anda untuk kemakmuran dan Dakwah Umat, melalui kotak amal masjid atau rekening BSI  7320 4554 07 a.n. MASJID AL MUTTAQIN",
+      "PERHATIAN : Harap senyapkan nada dering alat komunikasi Anda",
+      "INFAQ YU... Salurkan Infaq terbaik Anda untuk kemakmuran dan Dakwah Umat, melalui rekening BSI  7320 4554 07 a.n. MASJID AL MUTTAQIN",
       "KAJIAN SYURUQ : Setiap Ahad ba'da Sholat Subuh · Terbuka untuk umum"
     ],
-    "marqueeDurationSec": 50
+    "marqueeDurationSec": 75
   },
   "pinLength": 4
 }

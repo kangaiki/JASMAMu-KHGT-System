@@ -43,7 +43,14 @@ export interface FridayOfficerItem {
   khatib: string;
   imam: string;
   muadzin: string;
-  khutbahTheme: string;
+}
+
+export interface SundaySyuruqItem {
+  id: string;
+  date: string; // YYYY-MM-DD
+  studyType: string; // Jenis Kajian
+  speaker: string;
+  topic: string;
 }
 
 export interface InfoSlideItem {
@@ -138,6 +145,7 @@ export interface MosqueConfig {
   };
   adjustments: PrayerAdjustments;
   fridayRoster: FridayOfficerItem[];
+  sundaySyuruqRoster: SundaySyuruqItem[];
   infoSlides: InfoSlideItem[];
   treasury: TreasuryInfo;
   runningTexts: string[];
