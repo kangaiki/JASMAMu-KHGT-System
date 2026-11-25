@@ -136,13 +136,6 @@
     },
     "fridayRoster": [
       {
-        "id": "fri-1",
-        "date": "2026-11-20",
-        "khatib": "Ustadz Dr. H. Haedar Pratama, M.Ag.",
-        "imam": "Ustadz Ahmad Fauzi, S.Pd.I.",
-        "muadzin": "Sdr. Muhammad Irfan"
-      },
-      {
         "id": "fri-2",
         "date": "2026-11-27",
         "khatib": "Ustadz Prof. Dr. Syamsul Hidayat",

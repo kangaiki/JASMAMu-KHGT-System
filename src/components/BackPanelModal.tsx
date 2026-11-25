@@ -7,10 +7,13 @@ import {
   Building2,
   CalendarDays,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Download,
   Eye,
   EyeOff,
+  FileSpreadsheet,
   Film,
   Image as ImageIcon,
   Info,
@@ -58,6 +61,14 @@ import {
   stopActiveAlertSound,
 } from '../lib/audioAlert';
 import { formatLocalYmd } from '../lib/prayerEngine';
+import {
+  downloadFridaySpreadsheetTemplate,
+  downloadKajianSpreadsheetTemplate,
+  formatYmdToDmy,
+  parseFridayRosterSpreadsheet,
+  parseKajianRosterSpreadsheet,
+} from '../lib/spreadsheetImport';
+import { DmyDateInput } from './DmyDateInput';
 import { MosqueLogoMark } from './MosqueLogoMark';
 
 export type AdminTab =
@@ -124,6 +135,8 @@ export function BackPanelModal({
 
   // Simulation selector
   const [simPrayer, setSimPrayer] = useState<MainPrayerKey>('dhuhur');
+  const [fridayPage, setFridayPage] = useState(0);
+  const [kajianPage, setKajianPage] = useState(0);
 
   // Keep latest draft ref and debounced theme persistence timer
   const latestDraftRef = useRef<MosqueConfig>(draft);
@@ -1172,10 +1185,14 @@ export function BackPanelModal({
       imam: 'Ustadz ...',
       muadzin: 'Sdr. ...',
     };
-    setDraft((prev) => ({
-      ...prev,
-      fridayRoster: [...prev.fridayRoster, newItem],
-    }));
+    setDraft((prev) => {
+      const nextRoster = [...prev.fridayRoster, newItem];
+      setFridayPage(Math.max(0, Math.ceil(nextRoster.length / 4) - 1));
+      return {
+        ...prev,
+        fridayRoster: nextRoster,
+      };
+    });
   }
 
   function formatWeekdayLabelId(ymd: string): string {
@@ -1206,10 +1223,86 @@ export function BackPanelModal({
       speaker: 'Ustadz ...',
       topic: 'Tema Kajian',
     };
-    setDraft((prev) => ({
-      ...prev,
-      sundaySyuruqRoster: [...(prev.sundaySyuruqRoster || []), newItem],
-    }));
+    setDraft((prev) => {
+      const nextRoster = [...(prev.sundaySyuruqRoster || []), newItem];
+      setKajianPage(Math.max(0, Math.ceil(nextRoster.length / 4) - 1));
+      return {
+        ...prev,
+        sundaySyuruqRoster: nextRoster,
+      };
+    });
+  }
+
+  async function handleFridaySpreadsheetUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const imported = await parseFridayRosterSpreadsheet(file);
+      const dedupedMap = new Map<string, FridayOfficerItem>();
+      for (const row of imported) {
+        dedupedMap.set(row.date, row);
+      }
+      const sorted = Array.from(dedupedMap.values()).sort((a, b) =>
+        a.date.localeCompare(b.date)
+      );
+      const nextDraft: MosqueConfig = {
+        ...latestDraftRef.current,
+        fridayRoster: sorted,
+      };
+      latestDraftRef.current = nextDraft;
+      setDraft(nextDraft);
+      setFridayPage(0);
+      const saved = await saveDraftToServer(nextDraft);
+      if (saved) {
+        setNotice({
+          type: 'success',
+          text: `Berhasil mengunggah ${sorted.length} jadwal Petugas Jum'at, tersimpan ke server dan langsung diterapkan ke layar TV.`,
+        });
+      }
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal membaca file spreadsheet.',
+      });
+    }
+  }
+
+  async function handleKajianSpreadsheetUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    try {
+      const imported = await parseKajianRosterSpreadsheet(file);
+      const dedupedMap = new Map<string, SundaySyuruqItem>();
+      for (const row of imported) {
+        dedupedMap.set(row.date, row);
+      }
+      const sorted = Array.from(dedupedMap.values()).sort((a, b) =>
+        a.date.localeCompare(b.date)
+      );
+      const nextDraft: MosqueConfig = {
+        ...latestDraftRef.current,
+        sundaySyuruqRoster: sorted,
+      };
+      latestDraftRef.current = nextDraft;
+      setDraft(nextDraft);
+      setKajianPage(0);
+      const saved = await saveDraftToServer(nextDraft);
+      if (saved) {
+        setNotice({
+          type: 'success',
+          text: `Berhasil mengunggah ${sorted.length} jadwal kajian, tersimpan ke server dan langsung diterapkan ke layar TV.`,
+        });
+      }
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Gagal membaca file spreadsheet.',
+      });
+    }
   }
 
   function addInfoSlide() {
@@ -2351,19 +2444,22 @@ export function BackPanelModal({
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
                     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
                       <label className="block text-xs text-slate-400 mb-2">
-                        Sorot Menjelang Adzan (menit)
+                        Menjelang Adzan (menit)
                       </label>
                       <input
                         type="number"
                         min={1}
-                        max={45}
-                        value={draft.automation.preAdzanMinutes}
+                        max={5}
+                        value={Math.min(5, Math.max(1, draft.automation.preAdzanMinutes || 3))}
                         onChange={(e) =>
                           setDraft((p) => ({
                             ...p,
                             automation: {
                               ...p.automation,
-                              preAdzanMinutes: Math.max(1, Number(e.target.value) || 3),
+                              preAdzanMinutes: Math.min(
+                                5,
+                                Math.max(1, Math.round(Number(e.target.value) || 3))
+                              ),
                             },
                           }))
                         }
@@ -2372,22 +2468,29 @@ export function BackPanelModal({
                     </div>
                     <div className="rounded-xl border border-slate-800 bg-slate-900 p-4 flex flex-col justify-between">
                       <label className="block text-xs text-slate-400 mb-2">
-                        Layar Masuk Adzan (detik)
+                        Layar Masuk Adzan (menit)
                       </label>
                       <input
                         type="number"
-                        min={10}
-                        max={300}
-                        value={draft.automation.adzanAlertSeconds}
-                        onChange={(e) =>
+                        min={1}
+                        max={3}
+                        value={Math.min(
+                          3,
+                          Math.max(1, Math.round((draft.automation.adzanAlertSeconds || 60) / 60))
+                        )}
+                        onChange={(e) => {
+                          const mins = Math.min(
+                            3,
+                            Math.max(1, Math.round(Number(e.target.value) || 1))
+                          );
                           setDraft((p) => ({
                             ...p,
                             automation: {
                               ...p.automation,
-                              adzanAlertSeconds: Math.max(10, Number(e.target.value) || 60),
+                              adzanAlertSeconds: mins * 60,
                             },
-                          }))
-                        }
+                          }));
+                        }}
                         className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm font-mono-tabular text-white"
                       />
                     </div>
@@ -2398,14 +2501,17 @@ export function BackPanelModal({
                       <input
                         type="number"
                         min={1}
-                        max={45}
-                        value={draft.automation.shalatDimMinutes}
+                        max={15}
+                        value={Math.min(15, Math.max(1, draft.automation.shalatDimMinutes || 12))}
                         onChange={(e) =>
                           setDraft((p) => ({
                             ...p,
                             automation: {
                               ...p.automation,
-                              shalatDimMinutes: Math.max(1, Number(e.target.value) || 12),
+                              shalatDimMinutes: Math.min(
+                                15,
+                                Math.max(1, Math.round(Number(e.target.value) || 12))
+                              ),
                             },
                           }))
                         }
@@ -2419,14 +2525,20 @@ export function BackPanelModal({
                       <input
                         type="number"
                         min={10}
-                        max={75}
-                        value={draft.automation.fridayKhutbahDimMinutes}
+                        max={45}
+                        value={Math.min(
+                          45,
+                          Math.max(10, draft.automation.fridayKhutbahDimMinutes || 35)
+                        )}
                         onChange={(e) =>
                           setDraft((p) => ({
                             ...p,
                             automation: {
                               ...p.automation,
-                              fridayKhutbahDimMinutes: Math.max(10, Number(e.target.value) || 35),
+                              fridayKhutbahDimMinutes: Math.min(
+                                45,
+                                Math.max(10, Math.round(Number(e.target.value) || 35))
+                              ),
                             },
                           }))
                         }
@@ -2440,14 +2552,17 @@ export function BackPanelModal({
                       <input
                         type="number"
                         min={1}
-                        max={180}
-                        value={draft.automation.tarawihDimMinutes ?? 45}
+                        max={60}
+                        value={Math.min(60, Math.max(1, draft.automation.tarawihDimMinutes ?? 45))}
                         onChange={(e) =>
                           setDraft((p) => ({
                             ...p,
                             automation: {
                               ...p.automation,
-                              tarawihDimMinutes: Math.max(1, Number(e.target.value) || 45),
+                              tarawihDimMinutes: Math.min(
+                                60,
+                                Math.max(1, Math.round(Number(e.target.value) || 45))
+                              ),
                             },
                           }))
                         }
@@ -2478,8 +2593,8 @@ export function BackPanelModal({
                         <input
                           type="number"
                           min={1}
-                          max={45}
-                          value={draft.automation.iqamahMinutes[key]}
+                          max={15}
+                          value={Math.min(15, Math.max(1, draft.automation.iqamahMinutes[key] || 10))}
                           onChange={(e) =>
                             setDraft((p) => ({
                               ...p,
@@ -2487,7 +2602,10 @@ export function BackPanelModal({
                                 ...p.automation,
                                 iqamahMinutes: {
                                   ...p.automation.iqamahMinutes,
-                                  [key]: Math.max(1, Number(e.target.value) || 10),
+                                  [key]: Math.min(
+                                    15,
+                                    Math.max(1, Math.round(Number(e.target.value) || 10))
+                                  ),
                                 },
                               },
                             }))
@@ -2832,110 +2950,191 @@ export function BackPanelModal({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-base font-bold text-white">
-                      Jadwal Petugas Shalat Jum&apos;at
+                      Jadwal Petugas Jum&apos;at
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={addFridayOfficer}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
-                  >
-                    <Plus className="w-4 h-4" />
-                    <span>Tambah Jadwal Jum&apos;at</span>
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  {draft.fridayRoster.map((item) => (
-                    <div
-                      key={item.id}
-                      className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-3"
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={downloadFridaySpreadsheetTemplate}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-xs font-medium text-slate-200 cursor-pointer"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <label className="text-xs text-slate-400">Tanggal Jum&apos;at:</label>
-                          <input
-                            type="date"
-                            value={item.date}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                fridayRoster: p.fridayRoster.map((r) =>
-                                  r.id === item.id ? { ...r, date: e.target.value } : r
-                                ),
-                              }))
-                            }
-                            className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs font-mono-tabular text-white"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setDraft((p) => ({
-                              ...p,
-                              fridayRoster: p.fridayRoster.filter((r) => r.id !== item.id),
-                            }))
-                          }
-                          className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Hapus</span>
-                        </button>
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Contoh Format</span>
+                    </button>
+                    <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-950/60 hover:bg-emerald-900/60 text-xs font-semibold text-emerald-300 cursor-pointer">
+                      <FileSpreadsheet className="w-4 h-4" />
+                      <span>Unggah Excel / Spreadsheet</span>
+                      <input
+                        type="file"
+                        accept=".xlsx,.xls,.ods,.csv"
+                        onChange={handleFridaySpreadsheetUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      onClick={addFridayOfficer}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>Tambah Jadwal Jum&apos;at</span>
+                    </button>
+                  </div>
+                </div>
+
+                {(() => {
+                  const FRIDAY_PAGE_SIZE = 4;
+                  const totalFriday = draft.fridayRoster.length;
+                  const totalPages = Math.max(1, Math.ceil(totalFriday / FRIDAY_PAGE_SIZE));
+                  const currentPage = Math.min(fridayPage, totalPages - 1);
+                  const startIdx = currentPage * FRIDAY_PAGE_SIZE;
+                  const visibleItems = draft.fridayRoster.slice(
+                    startIdx,
+                    startIdx + FRIDAY_PAGE_SIZE
+                  );
+
+                  return (
+                    <>
+                      <div className="space-y-4">
+                        {totalFriday === 0 ? (
+                          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
+                            Belum ada jadwal petugas Jum&apos;at terdaftar. Klik &quot;Tambah Jadwal Jum&apos;at&quot; atau unggah file Excel/spreadsheet.
+                          </div>
+                        ) : (
+                          visibleItems.map((item) => (
+                            <div
+                              key={item.id}
+                              className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-3"
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex items-center gap-2">
+                                  <label className="text-xs text-slate-400">Tanggal Jum&apos;at:</label>
+                                  <DmyDateInput
+                                    value={item.date}
+                                    onlyFriday
+                                    usedDates={draft.fridayRoster
+                                      .filter((r) => r.id !== item.id)
+                                      .map((r) => r.date)}
+                                    onDuplicateDate={(ymd) =>
+                                      setNotice({
+                                        type: 'error',
+                                        text: `Tanggal ${formatYmdToDmy(ymd)} sudah ditetapkan pada jadwal petugas Jum'at lainnya.`,
+                                      })
+                                    }
+                                    onChange={(nextYmd) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        fridayRoster: p.fridayRoster.map((r) =>
+                                          r.id === item.id ? { ...r, date: nextYmd } : r
+                                        ),
+                                      }))
+                                    }
+                                    className="w-40"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setDraft((p) => ({
+                                      ...p,
+                                      fridayRoster: p.fridayRoster.filter((r) => r.id !== item.id),
+                                    }))
+                                  }
+                                  className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                  <span>Hapus</span>
+                                </button>
+                              </div>
+
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                  <label className="block text-xs text-slate-400 mb-1">Khatib</label>
+                                  <input
+                                    type="text"
+                                    value={item.khatib}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        fridayRoster: p.fridayRoster.map((r) =>
+                                          r.id === item.id ? { ...r, khatib: e.target.value } : r
+                                        ),
+                                      }))
+                                    }
+                                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs text-slate-400 mb-1">Imam</label>
+                                  <input
+                                    type="text"
+                                    value={item.imam}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        fridayRoster: p.fridayRoster.map((r) =>
+                                          r.id === item.id ? { ...r, imam: e.target.value } : r
+                                        ),
+                                      }))
+                                    }
+                                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-xs text-slate-400 mb-1">Muadzin</label>
+                                  <input
+                                    type="text"
+                                    value={item.muadzin}
+                                    onChange={(e) =>
+                                      setDraft((p) => ({
+                                        ...p,
+                                        fridayRoster: p.fridayRoster.map((r) =>
+                                          r.id === item.id ? { ...r, muadzin: e.target.value } : r
+                                        ),
+                                      }))
+                                    }
+                                    className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        )}
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">Khatib</label>
-                          <input
-                            type="text"
-                            value={item.khatib}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                fridayRoster: p.fridayRoster.map((r) =>
-                                  r.id === item.id ? { ...r, khatib: e.target.value } : r
-                                ),
-                              }))
-                            }
-                            className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                          />
+                      {totalFriday > 0 && (
+                        <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                          <span className="text-xs text-slate-400">
+                            Menampilkan {startIdx + 1}–{Math.min(startIdx + FRIDAY_PAGE_SIZE, totalFriday)} dari {totalFriday} jadwal (Halaman {currentPage + 1} / {totalPages})
+                          </span>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={currentPage <= 0}
+                              onClick={() => setFridayPage(Math.max(0, currentPage - 1))}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-slate-200 cursor-pointer"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" />
+                              <span>Back</span>
+                            </button>
+                            <button
+                              type="button"
+                              disabled={currentPage >= totalPages - 1}
+                              onClick={() =>
+                                setFridayPage(Math.min(totalPages - 1, currentPage + 1))
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-slate-200 cursor-pointer"
+                            >
+                              <span>Next</span>
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">Imam</label>
-                          <input
-                            type="text"
-                            value={item.imam}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                fridayRoster: p.fridayRoster.map((r) =>
-                                  r.id === item.id ? { ...r, imam: e.target.value } : r
-                                ),
-                              }))
-                            }
-                            className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-slate-400 mb-1">Muadzin</label>
-                          <input
-                            type="text"
-                            value={item.muadzin}
-                            onChange={(e) =>
-                              setDraft((p) => ({
-                                ...p,
-                                fridayRoster: p.fridayRoster.map((r) =>
-                                  r.id === item.id ? { ...r, muadzin: e.target.value } : r
-                                ),
-                              }))
-                            }
-                            className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                      )}
+                    </>
+                  );
+                })()}
 
                 {/* Jadwal Kajian */}
                 <div className="border-t border-slate-800 pt-6 mt-6 space-y-4">
@@ -2945,14 +3144,34 @@ export function BackPanelModal({
                         Jadwal Kajian
                       </h3>
                     </div>
-                    <button
-                      type="button"
-                      onClick={addSundaySyuruq}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                      <span>Tambah Jadwal Kajian</span>
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={downloadKajianSpreadsheetTemplate}
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-xs font-medium text-slate-200 cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Contoh Format</span>
+                      </button>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-500/40 bg-emerald-950/60 hover:bg-emerald-900/60 text-xs font-semibold text-emerald-300 cursor-pointer">
+                        <FileSpreadsheet className="w-4 h-4" />
+                        <span>Unggah Excel / Spreadsheet</span>
+                        <input
+                          type="file"
+                          accept=".xlsx,.xls,.ods,.csv"
+                          onChange={handleKajianSpreadsheetUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={addSundaySyuruq}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span>Tambah Jadwal Kajian</span>
+                      </button>
+                    </div>
                   </div>
 
                   <datalist id="kajian-type-suggestions">
@@ -2965,121 +3184,176 @@ export function BackPanelModal({
                     <option value="Pengajian Umum" />
                   </datalist>
 
-                  <div className="space-y-4">
-                    {(draft.sundaySyuruqRoster || []).length === 0 ? (
-                      <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
-                        Belum ada jadwal kajian terdaftar. Klik &quot;Tambah Jadwal Kajian&quot; untuk menambahkan jadwal.
-                      </div>
-                    ) : (
-                      (draft.sundaySyuruqRoster || []).map((item) => {
-                        const weekdayLabel = formatWeekdayLabelId(item.date);
-                        return (
-                          <div
-                            key={item.id}
-                            className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-3"
-                          >
-                            <div className="flex flex-wrap items-center justify-between gap-3">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <label className="text-xs text-slate-400">Tanggal:</label>
-                                <input
-                                  type="date"
-                                  value={item.date}
-                                  onChange={(e) =>
-                                    setDraft((p) => ({
-                                      ...p,
-                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
-                                        r.id === item.id ? { ...r, date: e.target.value } : r
-                                      ),
-                                    }))
-                                  }
-                                  className="rounded-lg bg-slate-950 border border-slate-700 px-3 py-1.5 text-xs font-mono-tabular text-white"
-                                />
-                                {weekdayLabel && (
-                                  <span className="text-xs font-semibold text-emerald-400">
-                                    Hari {weekdayLabel}
-                                  </span>
-                                )}
-                              </div>
+                  {(() => {
+                    const KAJIAN_PAGE_SIZE = 4;
+                    const kajianList = draft.sundaySyuruqRoster || [];
+                    const totalKajian = kajianList.length;
+                    const totalPages = Math.max(1, Math.ceil(totalKajian / KAJIAN_PAGE_SIZE));
+                    const currentPage = Math.min(kajianPage, totalPages - 1);
+                    const startIdx = currentPage * KAJIAN_PAGE_SIZE;
+                    const visibleKajian = kajianList.slice(
+                      startIdx,
+                      startIdx + KAJIAN_PAGE_SIZE
+                    );
+
+                    return (
+                      <>
+                        <div className="space-y-4">
+                          {totalKajian === 0 ? (
+                            <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-xs text-slate-400">
+                              Belum ada jadwal kajian terdaftar. Klik &quot;Tambah Jadwal Kajian&quot; untuk menambahkan jadwal.
+                            </div>
+                          ) : (
+                            visibleKajian.map((item) => {
+                              const weekdayLabel = formatWeekdayLabelId(item.date);
+                              return (
+                                <div
+                                  key={item.id}
+                                  className="rounded-xl border border-slate-800 bg-slate-900/80 p-4 space-y-3"
+                                >
+                                  <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <label className="text-xs text-slate-400">Tanggal:</label>
+                                      <DmyDateInput
+                                        value={item.date}
+                                        usedDates={kajianList
+                                          .filter((r) => r.id !== item.id)
+                                          .map((r) => r.date)}
+                                        onDuplicateDate={(ymd) =>
+                                          setNotice({
+                                            type: 'error',
+                                            text: `Tanggal ${formatYmdToDmy(ymd)} sudah ditetapkan pada jadwal kajian lainnya.`,
+                                          })
+                                        }
+                                        onChange={(nextYmd) =>
+                                          setDraft((p) => ({
+                                            ...p,
+                                            sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                              r.id === item.id ? { ...r, date: nextYmd } : r
+                                            ),
+                                          }))
+                                        }
+                                        className="w-40"
+                                      />
+                                      {weekdayLabel && (
+                                        <span className="text-xs font-semibold text-emerald-400">
+                                          Hari {weekdayLabel}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDraft((p) => ({
+                                          ...p,
+                                          sundaySyuruqRoster: (p.sundaySyuruqRoster || []).filter(
+                                            (r) => r.id !== item.id
+                                          ),
+                                        }))
+                                      }
+                                      className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                      <span>Hapus</span>
+                                    </button>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                      <label className="block text-xs text-slate-400 mb-1">
+                                        Jenis
+                                      </label>
+                                      <input
+                                        type="text"
+                                        list="kajian-type-suggestions"
+                                        value={item.studyType || ''}
+                                        onChange={(e) =>
+                                          setDraft((p) => ({
+                                            ...p,
+                                            sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                              r.id === item.id ? { ...r, studyType: e.target.value } : r
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="Contoh: Kajian Syuruq, Kajian Ba'da Maghrib"
+                                        className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-xs text-slate-400 mb-1">Pemateri</label>
+                                      <input
+                                        type="text"
+                                        value={item.speaker}
+                                        onChange={(e) =>
+                                          setDraft((p) => ({
+                                            ...p,
+                                            sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                              r.id === item.id ? { ...r, speaker: e.target.value } : r
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="Nama pemateri kajian"
+                                        className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                      />
+                                    </div>
+                                    <div className="sm:col-span-2">
+                                      <label className="block text-xs text-slate-400 mb-1">
+                                        Tema
+                                      </label>
+                                      <input
+                                        type="text"
+                                        value={item.topic}
+                                        onChange={(e) =>
+                                          setDraft((p) => ({
+                                            ...p,
+                                            sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
+                                              r.id === item.id ? { ...r, topic: e.target.value } : r
+                                            ),
+                                          }))
+                                        }
+                                        placeholder="Judul / tema kajian"
+                                        className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })
+                          )}
+                        </div>
+
+                        {totalKajian > 0 && (
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <span className="text-xs text-slate-400">
+                              Menampilkan {startIdx + 1}–{Math.min(startIdx + KAJIAN_PAGE_SIZE, totalKajian)} dari {totalKajian} jadwal (Halaman {currentPage + 1} / {totalPages})
+                            </span>
+                            <div className="flex items-center gap-2">
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setDraft((p) => ({
-                                    ...p,
-                                    sundaySyuruqRoster: (p.sundaySyuruqRoster || []).filter(
-                                      (r) => r.id !== item.id
-                                    ),
-                                  }))
-                                }
-                                className="inline-flex items-center gap-1 text-xs text-red-400 hover:text-red-300 cursor-pointer"
+                                disabled={currentPage <= 0}
+                                onClick={() => setKajianPage(Math.max(0, currentPage - 1))}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-slate-200 cursor-pointer"
                               >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Hapus</span>
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                                <span>Back</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={currentPage >= totalPages - 1}
+                                onClick={() =>
+                                  setKajianPage(Math.min(totalPages - 1, currentPage + 1))
+                                }
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-medium text-slate-200 cursor-pointer"
+                              >
+                                <span>Next</span>
+                                <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                              <div>
-                                <label className="block text-xs text-slate-400 mb-1">
-                                  Jenis
-                                </label>
-                                <input
-                                  type="text"
-                                  list="kajian-type-suggestions"
-                                  value={item.studyType || ''}
-                                  onChange={(e) =>
-                                    setDraft((p) => ({
-                                      ...p,
-                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
-                                        r.id === item.id ? { ...r, studyType: e.target.value } : r
-                                      ),
-                                    }))
-                                  }
-                                  placeholder="Contoh: Kajian Syuruq, Kajian Ba'da Maghrib"
-                                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                                />
-                              </div>
-                              <div>
-                                <label className="block text-xs text-slate-400 mb-1">Pemateri</label>
-                                <input
-                                  type="text"
-                                  value={item.speaker}
-                                  onChange={(e) =>
-                                    setDraft((p) => ({
-                                      ...p,
-                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
-                                        r.id === item.id ? { ...r, speaker: e.target.value } : r
-                                      ),
-                                    }))
-                                  }
-                                  placeholder="Nama pemateri kajian"
-                                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                                />
-                              </div>
-                              <div className="sm:col-span-2">
-                                <label className="block text-xs text-slate-400 mb-1">
-                                  Tema
-                                </label>
-                                <input
-                                  type="text"
-                                  value={item.topic}
-                                  onChange={(e) =>
-                                    setDraft((p) => ({
-                                      ...p,
-                                      sundaySyuruqRoster: (p.sundaySyuruqRoster || []).map((r) =>
-                                        r.id === item.id ? { ...r, topic: e.target.value } : r
-                                      ),
-                                    }))
-                                  }
-                                  placeholder="Judul / tema kajian"
-                                  className="w-full rounded-lg bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
-                                />
-                              </div>
-                            </div>
                           </div>
-                        );
-                      })
-                    )}
-                  </div>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
               </div>
             )}
@@ -3148,16 +3422,15 @@ export function BackPanelModal({
                     </div>
                     <div>
                       <label className="block text-xs text-slate-400 mb-1">Tanggal Update</label>
-                      <input
-                        type="date"
+                      <DmyDateInput
                         value={draft.treasury.lastUpdated}
-                        onChange={(e) =>
+                        onChange={(nextYmd) =>
                           setDraft((p) => ({
                             ...p,
-                            treasury: { ...p.treasury, lastUpdated: e.target.value },
+                            treasury: { ...p.treasury, lastUpdated: nextYmd },
                           }))
                         }
-                        className="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-sm font-mono-tabular text-white"
+                        className="w-full [&>input]:py-2 [&>input]:text-sm [&>input]:bg-slate-900"
                       />
                     </div>
                     <div className="sm:col-span-2 lg:col-span-4">

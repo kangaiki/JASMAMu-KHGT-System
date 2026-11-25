@@ -321,13 +321,6 @@ export function TvDisplay({
 
   const scrimAlpha = Math.min(0.96, Math.max(0.45, config.appearance.scrimOpacity));
 
-  const khgtSourceLabel =
-    khgtBundle?.source === 'live'
-      ? 'Sinkronisasi Langsung API KHGT'
-      : khgtBundle?.source === 'cache'
-        ? 'Cache Lokal Terverifikasi'
-        : 'Jadwal Cadangan Lokal';
-
   const combinedLocation = [
     config.mosque.address,
     config.location.districtName,
@@ -352,7 +345,7 @@ export function TvDisplay({
   const hasIdentityContent = showLogo || showName || showSubtitle || showAddress;
 
   // Show giant countdown during Sorot Menjelang Adzan window (default 3 minutes = 180 seconds)
-  const preAdzanTotalSec = Math.max(1, config.automation.preAdzanMinutes ?? 3) * 60;
+  const preAdzanTotalSec = Math.min(5, Math.max(1, config.automation.preAdzanMinutes ?? 3)) * 60;
   const showAdzanCountdown =
     cycleState.countdownToNextSec > 0 && cycleState.countdownToNextSec <= preAdzanTotalSec;
 
@@ -564,7 +557,7 @@ export function TvDisplay({
                 className="font-syne text-2xl sm:text-3xl xl:text-5xl uppercase tracking-[0.12em] font-extrabold mb-4"
                 style={{ color: theme.accent }}
               >
-                Menuju Waktu Adzan
+                ADZAN DALAM
               </div>
               <div className="font-syne font-extrabold tracking-[-0.04em] leading-[0.9] tabular-nums text-[clamp(5rem,11.5vw,11rem)] text-white mb-6">
                 {formatSecondsMs(cycleState.countdownToNextSec)}
@@ -881,13 +874,6 @@ export function TvDisplay({
           durationSec={config.marqueeDurationSec}
           textColor={theme.textMuted}
         />
-
-        <div
-          title={khgtSourceLabel}
-          className="font-mono-tabular text-[10.5px] font-bold uppercase tracking-[0.15em] shrink-0 hidden sm:block text-[#0154a4]"
-        >
-          Muhammadiyah KHGT System
-        </div>
       </footer>
     </div>
   );

@@ -28,6 +28,7 @@ const PORT =
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
+const STORE_BACKUP_PATH = path.join(DATA_DIR, 'store.backup.json');
 const CACHE_PATH = path.join(DATA_DIR, 'khgt-cache.json');
 const KHGT_API_BASE = 'https://api-khgt.muhammadiyah.or.id';
 const DEFAULT_PIN = '1912';
@@ -467,10 +468,57 @@ function sanitizeConfig(config: MosqueConfig): MosqueConfig {
     },
     automation: {
       ...rawAuto,
+      preAdzanMinutes:
+        typeof rawAuto?.preAdzanMinutes === 'number' &&
+        Number.isFinite(rawAuto.preAdzanMinutes)
+          ? Math.min(5, Math.max(1, Math.round(rawAuto.preAdzanMinutes)))
+          : 3,
+      adzanAlertSeconds:
+        typeof rawAuto?.adzanAlertSeconds === 'number' &&
+        Number.isFinite(rawAuto.adzanAlertSeconds)
+          ? Math.min(180, Math.max(60, Math.round(rawAuto.adzanAlertSeconds / 60) * 60))
+          : 60,
+      iqamahMinutes: {
+        shubuh:
+          typeof rawAuto?.iqamahMinutes?.shubuh === 'number' &&
+          Number.isFinite(rawAuto.iqamahMinutes.shubuh)
+            ? Math.min(15, Math.max(1, Math.round(rawAuto.iqamahMinutes.shubuh)))
+            : 12,
+        dhuhur:
+          typeof rawAuto?.iqamahMinutes?.dhuhur === 'number' &&
+          Number.isFinite(rawAuto.iqamahMinutes.dhuhur)
+            ? Math.min(15, Math.max(1, Math.round(rawAuto.iqamahMinutes.dhuhur)))
+            : 10,
+        ashar:
+          typeof rawAuto?.iqamahMinutes?.ashar === 'number' &&
+          Number.isFinite(rawAuto.iqamahMinutes.ashar)
+            ? Math.min(15, Math.max(1, Math.round(rawAuto.iqamahMinutes.ashar)))
+            : 10,
+        magrib:
+          typeof rawAuto?.iqamahMinutes?.magrib === 'number' &&
+          Number.isFinite(rawAuto.iqamahMinutes.magrib)
+            ? Math.min(15, Math.max(1, Math.round(rawAuto.iqamahMinutes.magrib)))
+            : 7,
+        isya:
+          typeof rawAuto?.iqamahMinutes?.isya === 'number' &&
+          Number.isFinite(rawAuto.iqamahMinutes.isya)
+            ? Math.min(15, Math.max(1, Math.round(rawAuto.iqamahMinutes.isya)))
+            : 10,
+      },
+      shalatDimMinutes:
+        typeof rawAuto?.shalatDimMinutes === 'number' &&
+        Number.isFinite(rawAuto.shalatDimMinutes)
+          ? Math.min(15, Math.max(1, Math.round(rawAuto.shalatDimMinutes)))
+          : 12,
+      fridayKhutbahDimMinutes:
+        typeof rawAuto?.fridayKhutbahDimMinutes === 'number' &&
+        Number.isFinite(rawAuto.fridayKhutbahDimMinutes)
+          ? Math.min(45, Math.max(10, Math.round(rawAuto.fridayKhutbahDimMinutes)))
+          : 35,
       tarawihDimMinutes:
         typeof rawAuto?.tarawihDimMinutes === 'number' &&
         Number.isFinite(rawAuto.tarawihDimMinutes)
-          ? Math.min(180, Math.max(1, Math.round(rawAuto.tarawihDimMinutes)))
+          ? Math.min(60, Math.max(1, Math.round(rawAuto.tarawihDimMinutes)))
           : 45,
       audioVolume,
       adzanSoundId: rawAuto?.adzanSoundId || 'preset:alarm-adzan',
@@ -508,24 +556,71 @@ function sanitizeConfig(config: MosqueConfig): MosqueConfig {
   };
 }
 
-async function readStore(): Promise<PersistedStore> {
-  await ensureDirectories();
+let configVersion = 1;
+let lastKnownStoreMtimeMs = 0;
+let writeStoreQueue: Promise<void> = Promise.resolve();
+const configSseClients = new Set<Response>();
+
+function buildStoreStreamPayload(store: PersistedStore) {
+  return {
+    type: 'config-updated',
+    version: configVersion,
+    config: store.config,
+    isDefaultPin: store.isDefaultPin,
+    pinLength: store.pinLength ?? (store.isDefaultPin ? DEFAULT_PIN.length : null),
+  };
+}
+
+function broadcastStoreUpdate(store: PersistedStore): void {
+  if (configSseClients.size === 0) return;
+  const serialized = `data: ${JSON.stringify(buildStoreStreamPayload(store))}\n\n`;
+  for (const client of configSseClients) {
+    try {
+      client.write(serialized);
+    } catch {
+      configSseClients.delete(client);
+    }
+  }
+}
+
+async function tryLoadStoreFile(filePath: string): Promise<PersistedStore | null> {
   try {
-    const raw = await fs.readFile(STORE_PATH, 'utf8');
+    const raw = await fs.readFile(filePath, 'utf8');
     const parsed = JSON.parse(raw) as PersistedStore;
     if (parsed && parsed.config && parsed.pinHash) {
       parsed.config = sanitizeConfig(parsed.config);
-      const expectedDefaultHash = hashPin(DEFAULT_PIN);
-      if (parsed.isDefaultPin && parsed.pinHash !== expectedDefaultHash) {
-        parsed.pinHash = expectedDefaultHash;
-        parsed.pinLength = DEFAULT_PIN.length;
-        await writeStore(parsed);
-      }
       return parsed;
     }
   } catch {
-    // Initialize fresh store
+    // Try fallback
   }
+  return null;
+}
+
+async function readStore(): Promise<PersistedStore> {
+  await ensureDirectories();
+  const primary = await tryLoadStoreFile(STORE_PATH);
+  if (primary) {
+    const expectedDefaultHash = hashPin(DEFAULT_PIN);
+    if (primary.isDefaultPin && primary.pinHash !== expectedDefaultHash) {
+      primary.pinHash = expectedDefaultHash;
+      primary.pinLength = DEFAULT_PIN.length;
+      await writeStore(primary);
+    }
+    return primary;
+  }
+
+  const backup = await tryLoadStoreFile(STORE_BACKUP_PATH);
+  if (backup) {
+    const expectedDefaultHash = hashPin(DEFAULT_PIN);
+    if (backup.isDefaultPin && backup.pinHash !== expectedDefaultHash) {
+      backup.pinHash = expectedDefaultHash;
+      backup.pinLength = DEFAULT_PIN.length;
+    }
+    await writeStore(backup);
+    return backup;
+  }
+
   const initial: PersistedStore = {
     pinHash: hashPin(DEFAULT_PIN),
     isDefaultPin: true,
@@ -537,10 +632,33 @@ async function readStore(): Promise<PersistedStore> {
 }
 
 async function writeStore(store: PersistedStore): Promise<void> {
-  await ensureDirectories();
-  const tempPath = `${STORE_PATH}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify(store, null, 2), 'utf8');
-  await fs.rename(tempPath, STORE_PATH);
+  const runWrite = async () => {
+    await ensureDirectories();
+    const jsonText = JSON.stringify(store, null, 2);
+    const uniqueSuffix = `${process.pid}.${Date.now()}.${crypto.randomBytes(3).toString('hex')}.tmp`;
+    const tempPrimary = `${STORE_PATH}.${uniqueSuffix}`;
+    const tempBackup = `${STORE_BACKUP_PATH}.${uniqueSuffix}`;
+
+    await fs.writeFile(tempPrimary, jsonText, 'utf8');
+    await fs.rename(tempPrimary, STORE_PATH);
+
+    await fs.writeFile(tempBackup, jsonText, 'utf8');
+    await fs.rename(tempBackup, STORE_BACKUP_PATH);
+
+    try {
+      const stat = await fs.stat(STORE_PATH);
+      lastKnownStoreMtimeMs = stat.mtimeMs;
+    } catch {
+      // Ignore stat error
+    }
+
+    configVersion += 1;
+    broadcastStoreUpdate(store);
+  };
+
+  const next = writeStoreQueue.then(runWrite, runWrite);
+  writeStoreQueue = next.catch(() => {});
+  await next;
 }
 
 async function readCache(): Promise<KhgtCacheStore> {
@@ -1357,9 +1475,12 @@ async function createServer(): Promise<void> {
         rawDhuhur,
         store.config.adjustments?.dhuhur || 0
       );
-      const adzanDurSec = Math.max(10, store.config.automation.adzanAlertSeconds || 60);
+      const adzanDurSec = Math.min(
+        180,
+        Math.max(60, store.config.automation.adzanAlertSeconds || 60)
+      );
       const khutbahDimSec =
-        Math.max(1, store.config.automation.fridayKhutbahDimMinutes || 35) * 60;
+        Math.min(45, Math.max(10, store.config.automation.fridayKhutbahDimMinutes || 35)) * 60;
       const endSec = dhuhurMins * 60 + adzanDurSec + khutbahDimSec;
       khutbahDoneToday = clock.secOfDay >= endSec;
     }
@@ -1381,6 +1502,7 @@ async function createServer(): Promise<void> {
 
   app.get('/api/config', async (_req: Request, res: Response) => {
     try {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const store = await readStore();
       await pruneCompletedFridayRoster(store);
       const nowMs = Date.now();
@@ -1394,6 +1516,7 @@ async function createServer(): Promise<void> {
           : 0;
       res.json({
         success: true,
+        version: configVersion,
         config: store.config,
         isDefaultPin: store.isDefaultPin,
         pinLength: store.pinLength ?? (store.isDefaultPin ? DEFAULT_PIN.length : null),
@@ -1406,6 +1529,54 @@ async function createServer(): Promise<void> {
       });
     }
   });
+
+  app.get('/api/config/stream', async (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+
+    configSseClients.add(res);
+
+    try {
+      const store = await readStore();
+      res.write(`data: ${JSON.stringify(buildStoreStreamPayload(store))}\n\n`);
+    } catch {
+      // Ignore initial stream error
+    }
+
+    const heartbeat = setInterval(() => {
+      try {
+        res.write(': ping\n\n');
+      } catch {
+        clearInterval(heartbeat);
+        configSseClients.delete(res);
+      }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      configSseClients.delete(res);
+    });
+  });
+
+  setInterval(async () => {
+    if (configSseClients.size === 0) return;
+    try {
+      const stat = await fs.stat(STORE_PATH);
+      if (lastKnownStoreMtimeMs > 0 && stat.mtimeMs > lastKnownStoreMtimeMs) {
+        lastKnownStoreMtimeMs = stat.mtimeMs;
+        const store = await readStore();
+        configVersion += 1;
+        broadcastStoreUpdate(store);
+      } else if (lastKnownStoreMtimeMs === 0) {
+        lastKnownStoreMtimeMs = stat.mtimeMs;
+      }
+    } catch {
+      // Ignore stat error
+    }
+  }, 2500);
 
   app.post('/api/friday-roster/prune', async (_req: Request, res: Response) => {
     try {

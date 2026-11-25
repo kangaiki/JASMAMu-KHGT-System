@@ -221,26 +221,6 @@ export function PrayerPhaseOverlays({
             </div>
           </div>
         </div>
-
-        {/* Bottom Bar */}
-        <div
-          className="w-full px-6 py-3.5 border-t-[1.5px] text-xs flex items-center justify-start shrink-0"
-          style={{
-            backgroundColor: theme.tickerBg,
-            borderColor: theme.borderColor,
-            color: theme.textMuted,
-          }}
-        >
-          <span
-            className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-            style={{
-              backgroundColor: theme.accent,
-              color: theme.accentTextOn,
-            }}
-          >
-            Muhammadiyah KHGT System
-          </span>
-        </div>
       </div>
     );
   }
@@ -323,26 +303,6 @@ export function PrayerPhaseOverlays({
             <span className="block">Harap senyapkan nada dering alat komunikasi Anda</span>
           </p>
         </div>
-      </div>
-
-      {/* Bottom Bar */}
-      <div
-        className="w-full px-6 py-3.5 border-t-[1.5px] text-xs flex items-center justify-start shrink-0"
-        style={{
-          backgroundColor: theme.tickerBg,
-          borderColor: theme.borderColor,
-          color: theme.textMuted,
-        }}
-      >
-        <span
-          className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
-          style={{
-            backgroundColor: theme.accent,
-            color: theme.accentTextOn,
-          }}
-        >
-          Muhammadiyah KHGT System
-        </span>
       </div>
     </div>
   );

@@ -156,8 +156,12 @@ export function isFridayKhutbahCompleted(
   const dhuhurItem = todayItems.find((item) => item.key === 'dhuhur');
   if (!dhuhurItem) return false;
   const startSec = dhuhurItem.minutesFromMidnight * 60;
-  const adzanDurSec = Math.max(10, config.automation.adzanAlertSeconds);
-  const khutbahDimSec = Math.max(1, config.automation.fridayKhutbahDimMinutes) * 60;
+  const adzanDurSec = Math.min(
+    180,
+    Math.max(60, config.automation.adzanAlertSeconds || 60)
+  );
+  const khutbahDimSec =
+    Math.min(45, Math.max(10, config.automation.fridayKhutbahDimMinutes || 35)) * 60;
   const endSec = startSec + adzanDurSec + khutbahDimSec;
   const nowSecOfDay =
     now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
@@ -239,7 +243,10 @@ export function computePrayerCycleState(
     countdownToNextSec = 86400 - nowSecOfDay + nextItem.minutesFromMidnight * 60;
   }
 
-  const tarawihMinutes = Math.max(1, config.automation.tarawihDimMinutes ?? 45);
+  const tarawihMinutes = Math.min(
+    60,
+    Math.max(1, config.automation.tarawihDimMinutes ?? 45)
+  );
   const ramadhanTarawihNight = isRamadhanTarawihNight(now, khgtBundle);
 
   // Handle manual simulation override from Back Panel
@@ -280,14 +287,18 @@ export function computePrayerCycleState(
         ? 'SHALAT_DIM'
         : simulation.phase;
 
-    const adzanSec = config.automation.adzanAlertSeconds;
-    const iqamahSec = (config.automation.iqamahMinutes[simulation.prayerKey] || 10) * 60;
+    const adzanSec = Math.min(
+      180,
+      Math.max(60, config.automation.adzanAlertSeconds || 60)
+    );
+    const iqamahSec =
+      Math.min(15, Math.max(1, config.automation.iqamahMinutes[simulation.prayerKey] || 10)) * 60;
     const dimSec =
       (isSimulatedJumat
-        ? config.automation.fridayKhutbahDimMinutes
+        ? Math.min(45, Math.max(10, config.automation.fridayKhutbahDimMinutes || 35))
         : isSimulatedTarawih
           ? tarawihMinutes
-          : config.automation.shalatDimMinutes) * 60;
+          : Math.min(15, Math.max(1, config.automation.shalatDimMinutes || 12))) * 60;
 
     let total = adzanSec;
     if (effectivePhase === 'IQAMAH_COUNTDOWN') total = iqamahSec;
@@ -311,7 +322,10 @@ export function computePrayerCycleState(
   }
 
   // Evaluate automatic active phase for today's 5 main prayers
-  const adzanDurSec = Math.max(10, config.automation.adzanAlertSeconds);
+  const adzanDurSec = Math.min(
+    180,
+    Math.max(60, config.automation.adzanAlertSeconds || 60)
+  );
   let detectedPhase: PrayerPhase = 'NORMAL';
   let activePrayerKey: MainPrayerKey | null = null;
   let activePrayerLabel = '';
@@ -327,17 +341,14 @@ export function computePrayerCycleState(
 
     const iqamahDurSec = isJumatPrayer
       ? 0 // On Friday, Khutbah starts without normal Iqamah delay box
-      : Math.max(1, config.automation.iqamahMinutes[key] || 10) * 60;
+      : Math.min(15, Math.max(1, config.automation.iqamahMinutes[key] || 10)) * 60;
 
     const dimDurSec =
-      Math.max(
-        1,
-        isJumatPrayer
-          ? config.automation.fridayKhutbahDimMinutes
-          : isTarawihPrayer
-            ? tarawihMinutes
-            : config.automation.shalatDimMinutes
-      ) * 60;
+      (isJumatPrayer
+        ? Math.min(45, Math.max(10, config.automation.fridayKhutbahDimMinutes || 35))
+        : isTarawihPrayer
+          ? tarawihMinutes
+          : Math.min(15, Math.max(1, config.automation.shalatDimMinutes || 12))) * 60;
 
     const adzanEnd = startSec + adzanDurSec;
     const iqamahEnd = adzanEnd + iqamahDurSec;
@@ -389,7 +400,7 @@ export function computePrayerCycleState(
   }
 
   if (detectedPhase === 'NORMAL') {
-    const preAdzanSec = Math.max(1, config.automation.preAdzanMinutes) * 60;
+    const preAdzanSec = Math.min(5, Math.max(1, config.automation.preAdzanMinutes || 3)) * 60;
     if (countdownToNextSec > 0 && countdownToNextSec <= preAdzanSec) {
       detectedPhase = 'PRE_ADZAN';
       phaseTotalSec = preAdzanSec;

@@ -90,8 +90,10 @@ export default function App() {
       setLoadError(null);
       const todayStr = formatLocalYmd(new Date());
       const [cfgRes, khgtRes] = await Promise.all([
-        fetch('/api/config'),
-        fetch(`/api/khgt/bundle?date=${encodeURIComponent(todayStr)}`),
+        fetch('/api/config', { cache: 'no-store' }),
+        fetch(`/api/khgt/bundle?date=${encodeURIComponent(todayStr)}`, {
+          cache: 'no-store',
+        }),
       ]);
       if (!cfgRes.ok) {
         throw new Error('Gagal memuat konfigurasi masjid dari server.');
@@ -138,6 +140,88 @@ export default function App() {
   useEffect(() => {
     void loadInitialData();
   }, [loadInitialData]);
+
+  // Real-time server config sync (SSE stream + focus refresh) so saved changes apply immediately to TV
+  const lastLocationKeyRef = useRef<string>('');
+  useEffect(() => {
+    if (!config?.location) return;
+    const nextKey = `${config.location.lat.toFixed(4)},${config.location.lng.toFixed(4)}`;
+    if (lastLocationKeyRef.current && lastLocationKeyRef.current !== nextKey) {
+      void loadKhgtBundle(formatLocalYmd(new Date()));
+    }
+    lastLocationKeyRef.current = nextKey;
+  }, [config?.location, loadKhgtBundle]);
+
+  useEffect(() => {
+    let disposed = false;
+
+    const refreshLatestConfig = async () => {
+      try {
+        const res = await fetch('/api/config', { cache: 'no-store' });
+        if (!res.ok || disposed) return;
+        const json = (await res.json()) as {
+          success?: boolean;
+          config?: MosqueConfig;
+          isDefaultPin?: boolean;
+          pinLength?: number | null;
+        };
+        if (!disposed && json.success && json.config) {
+          setConfig(json.config);
+          if (typeof json.isDefaultPin === 'boolean') {
+            setIsDefaultPin(json.isDefaultPin);
+          }
+          if (typeof json.pinLength === 'number' || json.pinLength === null) {
+            setExpectedPinLength(json.pinLength);
+          }
+        }
+      } catch {
+        // Ignore transient network errors
+      }
+    };
+
+    const evtSource = new EventSource('/api/config/stream');
+    evtSource.onmessage = (event) => {
+      if (disposed) return;
+      try {
+        const payload = JSON.parse(event.data) as {
+          type?: string;
+          config?: MosqueConfig;
+          isDefaultPin?: boolean;
+          pinLength?: number | null;
+        };
+        if (payload.config) {
+          setConfig(payload.config);
+          if (typeof payload.isDefaultPin === 'boolean') {
+            setIsDefaultPin(payload.isDefaultPin);
+          }
+          if (typeof payload.pinLength === 'number' || payload.pinLength === null) {
+            setExpectedPinLength(payload.pinLength);
+          }
+        }
+      } catch {
+        // Ignore malformed SSE payload
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void refreshLatestConfig();
+      }
+    };
+    const onFocus = () => {
+      void refreshLatestConfig();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+
+    return () => {
+      disposed = true;
+      evtSource.close();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, []);
 
   useEffect(() => {
     if (!config?.appearance) return;
