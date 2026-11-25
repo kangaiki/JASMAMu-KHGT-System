@@ -8,6 +8,7 @@ import type {
 import {
   computePrayerCycleState,
   filterActiveFridayRoster,
+  filterActiveSundaySyuruqRoster,
   formatLocalYmd,
   type SimulationOverride,
 } from './lib/prayerEngine';
@@ -417,6 +418,31 @@ export default function App() {
       void fetch('/api/friday-roster/prune', { method: 'POST' }).catch(() => {});
     }
   }, [config, cycleState, now]);
+
+  // Auto-remove expired Kajian schedules when entering a new Gregorian date
+  const lastPrunedKajianKeyRef = useRef<string>('');
+  useEffect(() => {
+    if (!config) return;
+    const currentRoster = config.sundaySyuruqRoster || [];
+    if (currentRoster.length === 0) return;
+
+    const activeRoster = filterActiveSundaySyuruqRoster(currentRoster, now);
+    if (activeRoster.length === currentRoster.length) return;
+
+    const removedKey = currentRoster
+      .filter((item) => !activeRoster.some((a) => a.id === item.id))
+      .map((item) => `${item.id}:${item.date}`)
+      .join('|');
+
+    setConfig((prev) =>
+      prev ? { ...prev, sundaySyuruqRoster: activeRoster } : prev
+    );
+
+    if (removedKey && lastPrunedKajianKeyRef.current !== removedKey) {
+      lastPrunedKajianKeyRef.current = removedKey;
+      void fetch('/api/kajian-roster/prune', { method: 'POST' }).catch(() => {});
+    }
+  }, [config, now]);
 
   // Audio alert transitions (Adzan, Iqamah, and Syuruq entry)
   const prevPhaseRef = useRef<PrayerPhase | null>(null);

@@ -7,6 +7,7 @@ interface DmyDateInputProps {
   value: string; // YYYY-MM-DD
   onChange: (nextYmd: string) => void;
   onlyFriday?: boolean;
+  disablePastDates?: boolean;
   usedDates?: string[];
   onDuplicateDate?: (ymd: string) => void;
   className?: string;
@@ -60,6 +61,7 @@ export function DmyDateInput({
   value,
   onChange,
   onlyFriday = false,
+  disablePastDates = false,
   usedDates = [],
   onDuplicateDate,
   className = '',
@@ -67,6 +69,7 @@ export function DmyDateInput({
   const [text, setText] = useState<string>(() => formatYmdToDmy(value));
   const [open, setOpen] = useState(false);
   const [invalidFridayHint, setInvalidFridayHint] = useState(false);
+  const [pastDateHint, setPastDateHint] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState<string | null>(null);
 
   const usedDateSet = useMemo(() => new Set(usedDates.filter(Boolean)), [usedDates]);
@@ -97,7 +100,8 @@ export function DmyDateInput({
     if (!el) return;
     const rect = el.getBoundingClientRect();
     const popoverWidth = 272;
-    const popoverHeight = onlyFriday || duplicateWarning ? 336 : 292;
+    const popoverHeight =
+      onlyFriday || disablePastDates || duplicateWarning ? 336 : 292;
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUpward = spaceBelow < popoverHeight + 12 && rect.top > popoverHeight + 12;
 
@@ -109,7 +113,7 @@ export function DmyDateInput({
       Math.max(8, window.innerWidth - popoverWidth - 8)
     );
     setPopoverCoords({ top, left });
-  }, [onlyFriday, duplicateWarning]);
+  }, [onlyFriday, disablePastDates, duplicateWarning]);
 
   function openCalendar() {
     const parts = parseYmdParts(value);
@@ -117,6 +121,7 @@ export function DmyDateInput({
     setViewYear(parts?.year ?? fallback.getFullYear());
     setViewMonth(parts ? parts.month - 1 : fallback.getMonth());
     setInvalidFridayHint(false);
+    setPastDateHint(false);
     setDuplicateWarning(null);
     setOpen(true);
   }
@@ -168,14 +173,23 @@ export function DmyDateInput({
     onDuplicateDate?.(ymd);
   }
 
+  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+  const todayStr = toYmd(now.getFullYear(), now.getMonth(), now.getDate());
+
   function handleTextChange(raw: string) {
     setText(raw);
     setInvalidFridayHint(false);
+    setPastDateHint(false);
     setDuplicateWarning(null);
     const trimmed = raw.trim();
     if (/^\d{2}\/\d{2}\/\d{4}$/.test(trimmed)) {
       const parsed = normalizeExcelDateToYmd(trimmed);
       if (parsed) {
+        if (disablePastDates && parsed < todayStr) {
+          setPastDateHint(true);
+          return;
+        }
         if (onlyFriday && !isFridayYmd(parsed)) {
           setInvalidFridayHint(true);
           return;
@@ -196,7 +210,11 @@ export function DmyDateInput({
 
   function handleBlur() {
     const parsed = normalizeExcelDateToYmd(text);
-    if (parsed && (!onlyFriday || isFridayYmd(parsed))) {
+    if (
+      parsed &&
+      (!disablePastDates || parsed >= todayStr) &&
+      (!onlyFriday || isFridayYmd(parsed))
+    ) {
       if (usedDateSet.has(parsed)) {
         triggerDuplicateNotice(parsed);
         setText(formatYmdToDmy(value));
@@ -205,9 +223,12 @@ export function DmyDateInput({
       onChange(parsed);
       setText(formatYmdToDmy(parsed));
       setInvalidFridayHint(false);
+      setPastDateHint(false);
       setDuplicateWarning(null);
     } else {
-      if (parsed && onlyFriday && !isFridayYmd(parsed)) {
+      if (parsed && disablePastDates && parsed < todayStr) {
+        setPastDateHint(true);
+      } else if (parsed && onlyFriday && !isFridayYmd(parsed)) {
         setInvalidFridayHint(true);
       }
       setText(formatYmdToDmy(value));
@@ -232,10 +253,6 @@ export function DmyDateInput({
     }
   }
 
-  const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const todayStr = toYmd(now.getFullYear(), now.getMonth(), now.getDate());
-
   const calendarCells: Array<number | null> = [];
   for (let i = 0; i < firstDayOfMonth; i++) {
     calendarCells.push(null);
@@ -259,7 +276,9 @@ export function DmyDateInput({
           onChange={(e) => handleTextChange(e.target.value)}
           onBlur={handleBlur}
           className={`w-full rounded-lg bg-slate-950 border pl-3 pr-8 py-1.5 text-xs font-mono-tabular text-white ${
-            duplicateWarning || invalidFridayHint ? 'border-amber-500' : 'border-slate-700'
+            duplicateWarning || invalidFridayHint || pastDateHint
+              ? 'border-amber-500'
+              : 'border-slate-700'
           }`}
         />
         <button
@@ -281,7 +300,13 @@ export function DmyDateInput({
         </button>
       </div>
 
-      {invalidFridayHint && (
+      {pastDateHint && (
+        <span className="text-[11px] text-amber-400 mt-1">
+          Tidak dapat memilih tanggal yang sudah terlewat.
+        </span>
+      )}
+
+      {invalidFridayHint && !pastDateHint && (
         <span className="text-[11px] text-amber-400 mt-1">
           Hanya tanggal hari Jum&apos;at yang diperbolehkan.
         </span>
@@ -357,7 +382,8 @@ export function DmyDateInput({
                 const cellYmd = toYmd(viewYear, viewMonth, day);
                 const weekday = new Date(viewYear, viewMonth, day).getDay();
                 const isFriday = weekday === 5;
-                const isDisabled = onlyFriday && !isFriday;
+                const isPast = disablePastDates && cellYmd < todayStr;
+                const isDisabled = (onlyFriday && !isFriday) || isPast;
                 const isSelected = cellYmd === value;
                 const isAlreadyUsed = !isSelected && usedDateSet.has(cellYmd);
                 const isToday = cellYmd === todayStr;
@@ -368,9 +394,11 @@ export function DmyDateInput({
                     type="button"
                     disabled={isDisabled}
                     title={
-                      isAlreadyUsed
-                        ? `Tanggal ${formatYmdToDmy(cellYmd)} sudah ditetapkan`
-                        : undefined
+                      isPast
+                        ? 'Tanggal sudah terlewat'
+                        : isAlreadyUsed
+                          ? `Tanggal ${formatYmdToDmy(cellYmd)} sudah ditetapkan`
+                          : undefined
                     }
                     onClick={() => {
                       if (isDisabled) return;
@@ -381,6 +409,7 @@ export function DmyDateInput({
                       onChange(cellYmd);
                       setText(formatYmdToDmy(cellYmd));
                       setInvalidFridayHint(false);
+                      setPastDateHint(false);
                       setDuplicateWarning(null);
                       setOpen(false);
                     }}
@@ -408,9 +437,17 @@ export function DmyDateInput({
               <div className="mt-2.5 pt-2 border-t border-slate-800 text-[11px] text-amber-400 text-center font-medium">
                 {duplicateWarning}
               </div>
+            ) : onlyFriday && disablePastDates ? (
+              <div className="mt-2.5 pt-2 border-t border-slate-800 text-[11px] text-emerald-400 text-center">
+                Hanya hari Jum&apos;at mulai hari ini
+              </div>
             ) : onlyFriday ? (
               <div className="mt-2.5 pt-2 border-t border-slate-800 text-[11px] text-emerald-400 text-center">
                 Hanya dapat memilih hari Jum&apos;at
+              </div>
+            ) : disablePastDates ? (
+              <div className="mt-2.5 pt-2 border-t border-slate-800 text-[11px] text-slate-400 text-center">
+                Tanggal yang sudah terlewat tidak dapat dipilih
               </div>
             ) : null}
           </div>,

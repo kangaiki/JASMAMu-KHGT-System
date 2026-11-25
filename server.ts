@@ -1500,11 +1500,27 @@ async function createServer(): Promise<void> {
     return false;
   }
 
+  async function pruneExpiredKajianRoster(store: PersistedStore): Promise<boolean> {
+    const roster = store.config.sundaySyuruqRoster || [];
+    if (roster.length === 0) return false;
+
+    const clock = getMosqueClock(store.config.location?.timezoneOffset ?? 7);
+    const filtered = roster.filter((item) => Boolean(item.date && item.date >= clock.ymd));
+
+    if (filtered.length !== roster.length) {
+      store.config.sundaySyuruqRoster = filtered;
+      await writeStore(store);
+      return true;
+    }
+    return false;
+  }
+
   app.get('/api/config', async (_req: Request, res: Response) => {
     try {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       const store = await readStore();
       await pruneCompletedFridayRoster(store);
+      await pruneExpiredKajianRoster(store);
       const nowMs = Date.now();
       if (pinAttemptGuard.lockedUntilMs > 0 && nowMs >= pinAttemptGuard.lockedUntilMs) {
         pinAttemptGuard.failedCount = 0;
@@ -1541,6 +1557,8 @@ async function createServer(): Promise<void> {
 
     try {
       const store = await readStore();
+      await pruneCompletedFridayRoster(store);
+      await pruneExpiredKajianRoster(store);
       res.write(`data: ${JSON.stringify(buildStoreStreamPayload(store))}\n\n`);
     } catch {
       // Ignore initial stream error
@@ -1592,6 +1610,24 @@ async function createServer(): Promise<void> {
         success: false,
         message:
           err instanceof Error ? err.message : 'Gagal membersihkan jadwal petugas Jumat.',
+      });
+    }
+  });
+
+  app.post('/api/kajian-roster/prune', async (_req: Request, res: Response) => {
+    try {
+      const store = await readStore();
+      const pruned = await pruneExpiredKajianRoster(store);
+      res.json({
+        success: true,
+        pruned,
+        sundaySyuruqRoster: store.config.sundaySyuruqRoster,
+      });
+    } catch (err) {
+      res.status(500).json({
+        success: false,
+        message:
+          err instanceof Error ? err.message : 'Gagal membersihkan jadwal kajian.',
       });
     }
   });

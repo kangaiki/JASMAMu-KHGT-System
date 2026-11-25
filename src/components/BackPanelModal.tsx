@@ -1170,11 +1170,15 @@ export function BackPanelModal({
   }
 
   function addFridayOfficer() {
+    const todayStr = formatLocalYmd(new Date());
     const sorted = [...draft.fridayRoster].sort((a, b) => a.date.localeCompare(b.date));
-    const lastDateStr = sorted[sorted.length - 1]?.date || formatLocalYmd(new Date());
-    const [y, m, d] = lastDateStr.split('-').map(Number);
+    const latestStr = sorted[sorted.length - 1]?.date || '';
+    const baseStr = latestStr >= todayStr ? latestStr : todayStr;
+    const [y, m, d] = baseStr.split('-').map(Number);
     const nextDate = new Date(y, m - 1, d);
-    nextDate.setDate(nextDate.getDate() + 7);
+    if (latestStr >= todayStr) {
+      nextDate.setDate(nextDate.getDate() + 7);
+    }
     while (nextDate.getDay() !== 5) {
       nextDate.setDate(nextDate.getDate() + 1);
     }
@@ -1206,15 +1210,21 @@ export function BackPanelModal({
   }
 
   function addSundaySyuruq() {
+    const todayStr = formatLocalYmd(new Date());
     const currentRoster = draft.sundaySyuruqRoster || [];
     const sorted = [...currentRoster].sort((a, b) => a.date.localeCompare(b.date));
+    const latestStr = sorted[sorted.length - 1]?.date || '';
     let nextDate: Date;
-    if (sorted.length > 0 && sorted[sorted.length - 1]?.date) {
-      const [y, m, d] = sorted[sorted.length - 1].date.split('-').map(Number);
+    if (latestStr && latestStr >= todayStr) {
+      const [y, m, d] = latestStr.split('-').map(Number);
       nextDate = new Date(y, m - 1, d);
       nextDate.setDate(nextDate.getDate() + 7);
     } else {
       nextDate = new Date();
+    }
+    const existingSet = new Set(currentRoster.map((r) => r.date));
+    while (existingSet.has(formatLocalYmd(nextDate))) {
+      nextDate.setDate(nextDate.getDate() + 1);
     }
     const newItem: SundaySyuruqItem = {
       id: `sun-${Date.now()}`,
@@ -3013,6 +3023,7 @@ export function BackPanelModal({
                                   <DmyDateInput
                                     value={item.date}
                                     onlyFriday
+                                    disablePastDates
                                     usedDates={draft.fridayRoster
                                       .filter((r) => r.id !== item.id)
                                       .map((r) => r.date)}
@@ -3216,6 +3227,7 @@ export function BackPanelModal({
                                       <label className="text-xs text-slate-400">Tanggal:</label>
                                       <DmyDateInput
                                         value={item.date}
+                                        disablePastDates
                                         usedDates={kajianList
                                           .filter((r) => r.id !== item.id)
                                           .map((r) => r.date)}
