@@ -105,7 +105,7 @@
     },
     "automation": {
       "preAdzanMinutes": 3,
-      "adzanAlertSeconds": 60,
+      "adzanAlertSeconds": 120,
       "iqamahMinutes": {
         "shubuh": 10,
         "dhuhur": 10,
@@ -158,13 +158,6 @@
       }
     ],
     "sundaySyuruqRoster": [
-      {
-        "id": "sun-1",
-        "date": "2026-11-22",
-        "studyType": "Kajian Syuruq",
-        "speaker": "Ustadz Dr. H. Haedar Pratama, M.Ag.",
-        "topic": "Tadabbur QS. Ali Imran: Membangun Ketahanan Keluarga"
-      },
       {
         "id": "sun-2",
         "date": "2026-11-29",

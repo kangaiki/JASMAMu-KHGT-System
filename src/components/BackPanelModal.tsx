@@ -2486,12 +2486,12 @@ export function BackPanelModal({
                         max={3}
                         value={Math.min(
                           3,
-                          Math.max(1, Math.round((draft.automation.adzanAlertSeconds || 60) / 60))
+                          Math.max(1, Math.round((draft.automation.adzanAlertSeconds || 120) / 60))
                         )}
                         onChange={(e) => {
                           const mins = Math.min(
                             3,
-                            Math.max(1, Math.round(Number(e.target.value) || 1))
+                            Math.max(1, Math.round(Number(e.target.value) || 2))
                           );
                           setDraft((p) => ({
                             ...p,

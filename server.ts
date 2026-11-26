@@ -245,7 +245,7 @@ function buildDefaultConfig(): MosqueConfig {
     },
     automation: {
       preAdzanMinutes: 3,
-      adzanAlertSeconds: 60,
+      adzanAlertSeconds: 120,
       iqamahMinutes: {
         shubuh: 12,
         dhuhur: 10,
@@ -477,7 +477,7 @@ function sanitizeConfig(config: MosqueConfig): MosqueConfig {
         typeof rawAuto?.adzanAlertSeconds === 'number' &&
         Number.isFinite(rawAuto.adzanAlertSeconds)
           ? Math.min(180, Math.max(60, Math.round(rawAuto.adzanAlertSeconds / 60) * 60))
-          : 60,
+          : 120,
       iqamahMinutes: {
         shubuh:
           typeof rawAuto?.iqamahMinutes?.shubuh === 'number' &&
@@ -1477,7 +1477,7 @@ async function createServer(): Promise<void> {
       );
       const adzanDurSec = Math.min(
         180,
-        Math.max(60, store.config.automation.adzanAlertSeconds || 60)
+        Math.max(60, store.config.automation.adzanAlertSeconds || 120)
       );
       const khutbahDimSec =
         Math.min(45, Math.max(10, store.config.automation.fridayKhutbahDimMinutes || 35)) * 60;

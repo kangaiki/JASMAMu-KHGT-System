@@ -554,10 +554,11 @@ export function TvDisplay({
           {showAdzanCountdown ? (
             <div className="w-full max-w-2xl mx-auto flex flex-col items-center">
               <div
-                className="font-syne text-2xl sm:text-3xl xl:text-5xl uppercase tracking-[0.12em] font-extrabold mb-4"
+                className="font-syne text-2xl sm:text-3xl xl:text-5xl uppercase tracking-[0.12em] font-extrabold leading-tight mb-4 flex flex-col items-center"
                 style={{ color: theme.accent }}
               >
-                ADZAN DALAM
+                <span className="text-[#ffffff]">ADZAN</span>
+                <span className="text-[35px]">DALAM</span>
               </div>
               <div className="font-syne font-extrabold tracking-[-0.04em] leading-[0.9] tabular-nums text-[clamp(5rem,11.5vw,11rem)] text-white mb-6">
                 {formatSecondsMs(cycleState.countdownToNextSec)}

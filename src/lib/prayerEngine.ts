@@ -158,7 +158,7 @@ export function isFridayKhutbahCompleted(
   const startSec = dhuhurItem.minutesFromMidnight * 60;
   const adzanDurSec = Math.min(
     180,
-    Math.max(60, config.automation.adzanAlertSeconds || 60)
+    Math.max(60, config.automation.adzanAlertSeconds || 120)
   );
   const khutbahDimSec =
     Math.min(45, Math.max(10, config.automation.fridayKhutbahDimMinutes || 35)) * 60;
@@ -289,7 +289,7 @@ export function computePrayerCycleState(
 
     const adzanSec = Math.min(
       180,
-      Math.max(60, config.automation.adzanAlertSeconds || 60)
+      Math.max(60, config.automation.adzanAlertSeconds || 120)
     );
     const iqamahSec =
       Math.min(15, Math.max(1, config.automation.iqamahMinutes[simulation.prayerKey] || 10)) * 60;
@@ -324,7 +324,7 @@ export function computePrayerCycleState(
   // Evaluate automatic active phase for today's 5 main prayers
   const adzanDurSec = Math.min(
     180,
-    Math.max(60, config.automation.adzanAlertSeconds || 60)
+    Math.max(60, config.automation.adzanAlertSeconds || 120)
   );
   let detectedPhase: PrayerPhase = 'NORMAL';
   let activePrayerKey: MainPrayerKey | null = null;
