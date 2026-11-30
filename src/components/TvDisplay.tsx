@@ -351,8 +351,7 @@ export function TvDisplay({
 
   return (
     <div
-      onContextMenu={(e) => {
-        e.preventDefault();
+      onClick={() => {
         onOpenSettings();
       }}
       className="relative min-h-screen lg:h-screen w-screen overflow-y-auto lg:overflow-hidden select-none flex flex-col lg:grid lg:grid-cols-[380px_1fr] lg:grid-rows-[1fr_auto]"

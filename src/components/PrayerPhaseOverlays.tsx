@@ -53,8 +53,7 @@ export function PrayerPhaseOverlays({
     const isJumat = cycleState.isFriday && cycleState.activePrayerKey === 'dhuhur';
     return (
       <div
-        onContextMenu={(e) => {
-          e.preventDefault();
+        onClick={() => {
           onOpenSettings();
         }}
         className="fixed inset-0 z-40 flex flex-col items-center justify-center p-8 sm:p-10 text-center select-none font-mono-tabular"
@@ -64,7 +63,10 @@ export function PrayerPhaseOverlays({
           <div className="absolute top-6 right-6 sm:top-8 sm:right-10">
             <button
               type="button"
-              onClick={onStopSimulation}
+              onClick={(e) => {
+                e.stopPropagation();
+                onStopSimulation();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-zinc-800 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -98,8 +100,7 @@ export function PrayerPhaseOverlays({
   if (phase === 'SYURUQ_DIM') {
     return (
       <div
-        onContextMenu={(e) => {
-          e.preventDefault();
+        onClick={() => {
           onOpenSettings();
         }}
         className="fixed inset-0 z-40 flex flex-col items-center justify-center p-8 sm:p-10 text-center select-none font-mono-tabular"
@@ -109,7 +110,10 @@ export function PrayerPhaseOverlays({
           <div className="absolute top-6 right-6 sm:top-8 sm:right-10">
             <button
               type="button"
-              onClick={onStopSimulation}
+              onClick={(e) => {
+                e.stopPropagation();
+                onStopSimulation();
+              }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-zinc-800 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
@@ -157,8 +161,7 @@ export function PrayerPhaseOverlays({
   if (phase === 'ADZAN_ALERT') {
     return (
       <div
-        onContextMenu={(e) => {
-          e.preventDefault();
+        onClick={() => {
           onOpenSettings();
         }}
         className="fixed inset-0 z-40 flex flex-col justify-between select-none font-mono-tabular"
@@ -171,7 +174,10 @@ export function PrayerPhaseOverlays({
           <div className="absolute top-4 right-4 z-10">
             <button
               type="button"
-              onClick={onStopSimulation}
+              onClick={(e) => {
+                e.stopPropagation();
+                onStopSimulation();
+              }}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-semibold cursor-pointer"
               style={{
                 backgroundColor: theme.surfaceBg,
@@ -227,8 +233,7 @@ export function PrayerPhaseOverlays({
 
   return (
     <div
-      onContextMenu={(e) => {
-        e.preventDefault();
+      onClick={() => {
         onOpenSettings();
       }}
       className="fixed inset-0 z-40 flex flex-col justify-between select-none font-mono-tabular"
@@ -241,7 +246,10 @@ export function PrayerPhaseOverlays({
         <div className="absolute top-4 right-4 z-10">
           <button
             type="button"
-            onClick={onStopSimulation}
+            onClick={(e) => {
+              e.stopPropagation();
+              onStopSimulation();
+            }}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 border text-xs font-semibold cursor-pointer"
             style={{
               backgroundColor: theme.surfaceBg,

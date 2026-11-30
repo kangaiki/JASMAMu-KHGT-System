@@ -3830,7 +3830,7 @@ export function BackPanelModal({
                     Kontrol Layar TV
                   </h3>
                   <p className="text-xs text-slate-400">
-                    Layar utama TV bersih tanpa tombol kontrol. Klik kanan di mana saja pada layar TV (atau tekan Ctrl+K) untuk membuka Back Panel ini.
+                    Layar utama TV bersih tanpa tombol kontrol. Klik kiri di mana saja pada layar TV (atau tekan Ctrl+K) untuk membuka Back Panel ini.
                   </p>
                   <button
                     type="button"
