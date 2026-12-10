@@ -331,7 +331,7 @@ function buildDefaultConfig(): MosqueConfig {
       note: '',
     },
     runningTexts: [
-      'SELAMAT DATANG DI MASJID AL MUTTAQIN · Jadwal Shalat Masjid TV ini tersinkronisasi dengan Sistem KHGT Muhammadiyah',
+      'SELAMAT DATANG DI MASJID AL MUTTAQIN · Jadwal Shalat Masjid ini tersinkronisasi dengan Sistem Hisab Resmi Muhammadiyah — Satu API, Global Tunggal',
       'PERHATIAN : Harap senyapkan nada dering alat komunikasi Anda',
       'INFAQ YU... Salurkan Infaq terbaik Anda untuk kemakmuran dan Dakwah Umat, melalui rekening BSI  7320 4554 07 a.n. MASJID AL MUTTAQIN',
       "KAJIAN SYURUQ : Setiap Ahad ba'da Sholat Subuh · Terbuka untuk umum",

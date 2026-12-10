@@ -166,12 +166,14 @@ interface RunningTextTickerProps {
   items: string[];
   durationSec: number;
   textColor: string;
+  accentColor: string;
 }
 
 const RunningTextTicker = memo(function RunningTextTicker({
   items,
   durationSec,
   textColor,
+  accentColor,
 }: RunningTextTickerProps) {
   const normalizedLocked = LOCKED_TICKER_CREDIT.trim().toLowerCase();
   const cleanItems = items
@@ -205,7 +207,11 @@ const RunningTextTicker = memo(function RunningTextTicker({
         <div className="flex items-center shrink-0">
           {singleItems.map((text, idx) => (
             <span key={`a-${idx}`} className="inline-flex items-center shrink-0">
-              <span>{text}</span>
+              <span
+                style={text === LOCKED_TICKER_CREDIT ? { color: accentColor } : undefined}
+              >
+                {text}
+              </span>
               <span className="mx-5 opacity-45" aria-hidden="true">
                 ·
               </span>
@@ -215,7 +221,11 @@ const RunningTextTicker = memo(function RunningTextTicker({
         <div className="flex items-center shrink-0" aria-hidden="true">
           {singleItems.map((text, idx) => (
             <span key={`b-${idx}`} className="inline-flex items-center shrink-0">
-              <span>{text}</span>
+              <span
+                style={text === LOCKED_TICKER_CREDIT ? { color: accentColor } : undefined}
+              >
+                {text}
+              </span>
               <span className="mx-5 opacity-45">·</span>
             </span>
           ))}
@@ -873,6 +883,7 @@ export function TvDisplay({
           items={config.runningTexts}
           durationSec={config.marqueeDurationSec}
           textColor={theme.textMuted}
+          accentColor={theme.accent}
         />
       </footer>
     </div>

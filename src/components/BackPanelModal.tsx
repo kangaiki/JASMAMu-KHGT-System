@@ -3672,7 +3672,10 @@ export function BackPanelModal({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Lock className="w-4 h-4 text-amber-400 shrink-0" />
                         <div className="min-w-0">
-                          <p className="text-sm text-slate-200 font-medium break-words">
+                          <p
+                            className="text-sm font-medium break-words"
+                            style={{ color: activeTheme.accent }}
+                          >
                             {LOCKED_TICKER_CREDIT}
                           </p>
                           <p className="text-[11px] text-slate-400 mt-0.5">
