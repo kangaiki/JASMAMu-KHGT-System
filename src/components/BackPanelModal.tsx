@@ -1330,7 +1330,7 @@ export function BackPanelModal({
   }
 
   const tabs: Array<{ id: AdminTab; label: string; icon: typeof Building2 }> = [
-    { id: 'identity', label: 'Masjid & Lokasi KHGT', icon: Building2 },
+    { id: 'identity', label: 'Identitas', icon: Building2 },
     { id: 'appearance', label: 'Tema & Latar Layar', icon: Palette },
     { id: 'automation', label: 'Otomasi Shalat', icon: Clock },
     { id: 'friday', label: "Petugas Jum'at & Kajian", icon: CalendarDays },
@@ -3852,35 +3852,96 @@ export function BackPanelModal({
             {activeTab === 'about' && (
               <div className="space-y-6 max-w-4xl">
                 <section className="space-y-4">
-                  <h3 className="font-display text-base font-bold text-white">
-                    Tentang Aplikasi
-                  </h3>
-
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 space-y-5">
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-b border-slate-800 pb-4">
-                      <div>
-                        <div className="text-xs text-slate-400 mb-1">Nama Aplikasi</div>
-                        <div className="font-display text-base font-bold text-white">
-                          JASMATV Muhammadiyah KHGT System
-                        </div>
-                      </div>
-                      <div>
-                        <div className="text-xs text-slate-400 mb-1">Versi</div>
-                        <div className="font-mono-tabular text-base font-bold text-emerald-400">
-                          v1.0.0
-                        </div>
-                      </div>
+                  <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-6 space-y-6">
+                    <div className="border-b border-slate-800 pb-4 space-y-1">
+                      <h3 className="font-display text-xl font-bold text-white">
+                        JASMAMu KHGT System
+                      </h3>
+                      <p className="text-sm font-semibold text-emerald-400">
+                        Sistem Informasi Layar Digital Masjid &amp; Amal Usaha Muhammadiyah
+                      </p>
                     </div>
 
-                    <div>
-                      <div className="text-xs text-slate-400 mb-1.5">Keterangan Aplikasi</div>
-                      <p className="text-sm text-slate-200 leading-relaxed">
-                        Aplikasi jam sholat masjid TV digital layar penuh terintegrasi dengan{' '}
-                        <span className="font-mono-tabular text-emerald-400">
-                          https://api-khgt.muhammadiyah.or.id/
-                        </span>{' '}
-                        menggunakan panel admin ber-PIN, jadwal petugas Jumat, pergantian latar belakang, hitung mundur adzan, jeda iqamah, dan mode layar gelap shalat.
+                    <div className="space-y-3 text-sm text-slate-200 leading-relaxed">
+                      <p>
+                        JASMAMu KHGT System adalah platform informasi layar digital (Smart Digital Signage) yang dirancang untuk mengintegrasikan akurasi waktu ibadah, media syiar dakwah, dan transparansi layanan jamaah dalam satu tampilan visual yang informatif dan elegan.
                       </p>
+                      <p>
+                        Dikembangkan untuk menjawab kebutuhan modernisasi tata kelola informasi di lingkungan Masjid, Musala, serta Amal Usaha Muhammadiyah (AUM), sistem ini memadukan ketepatan standar penanggalan Persyarikatan dengan keandalan teknologi terkini.
+                      </p>
+                    </div>
+
+                    <div className="border-t border-slate-800 pt-5 space-y-3">
+                      <h4 className="font-display text-sm font-bold text-white">
+                        Fitur &amp; Keunggulan Utama:
+                      </h4>
+                      <ul className="space-y-2.5 text-sm text-slate-300 leading-relaxed list-disc pl-5">
+                        <li>
+                          <strong className="text-white">Keselarasan Kalender Hijriah Global Tunggal (KHGT):</strong>{' '}
+                          Menampilkan penanggalan Hijriah secara otomatis dan akurat sesuai dengan pedoman serta ketetapan Majelis Tarjih dan Tajdid Pimpinan Pusat Muhammadiyah.
+                        </li>
+                        <li>
+                          <strong className="text-white">Jadwal Sholat Presisi &amp; Otomasi Fase Ibadah:</strong>{' '}
+                          Menyajikan jadwal waktu sholat berdasarkan koordinat lokasi setempat yang tersinkronisasi langsung dengan API resmi{' '}
+                          <a
+                            href="https://api-khgt.muhammadiyah.or.id/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono-tabular text-emerald-400 hover:underline break-all"
+                          >
+                            https://api-khgt.muhammadiyah.or.id/
+                          </a>
+                          , lengkap dengan pengingat menjelang adzan, hitung mundur (countdown) jeda iqamah yang dapat disesuaikan, serta mode layar hening saat sholat berjamaah berlangsung.
+                        </li>
+                        <li>
+                          <strong className="text-white">Pusat Media Dakwah &amp; Transparansi Takmir:</strong>{' '}
+                          Mendukung penayangan slide poster kajian, kutipan ayat Al-Qur&apos;an dan hadis sahih, laporan saldo kas masjid, hingga teks berjalan (running text) untuk pengumuman penting secara dinamis.
+                        </li>
+                        <li>
+                          <strong className="text-white">Performa Stabil &amp; Ramah Pengguna:</strong>{' '}
+                          Dibangun dengan arsitektur aplikasi ringan beresolusi tinggi (High-Contrast UI) yang dioptimalkan untuk berjalan 24/7 pada perangkat Smart TV, Android TV Box, maupun Mini PC dengan panel pengaturan yang mudah dioperasikan oleh pengurus.
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="border-t border-slate-800 pt-5 space-y-3">
+                      <h4 className="font-display text-sm font-bold text-white">
+                        Informasi Sistem &amp; Pengembang
+                      </h4>
+                      <ul className="space-y-2 text-sm text-slate-300 leading-relaxed list-disc pl-5">
+                        <li>
+                          <strong className="text-white">Nama Aplikasi:</strong> JASMAMu KHGT System
+                        </li>
+                        <li>
+                          <strong className="text-white">Versi Rilis:</strong>{' '}
+                          <span className="font-mono-tabular text-emerald-400 font-semibold">
+                            Versi 1.0 (2026)
+                          </span>
+                        </li>
+                        <li>
+                          <strong className="text-white">Kategori:</strong> Smart Mosque &amp; Institution Signage
+                        </li>
+                        <li>
+                          <strong className="text-white">Standar &amp; Sumber Data:</strong>{' '}
+                          Kalender Hijriah Global Tunggal (KHGT) Muhammadiyah (
+                          <a
+                            href="https://api-khgt.muhammadiyah.or.id/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono-tabular text-emerald-400 hover:underline break-all"
+                          >
+                            https://api-khgt.muhammadiyah.or.id/
+                          </a>
+                          )
+                        </li>
+                        <li>
+                          <strong className="text-white">Pengembang:</strong> MUTTAQIN CREATIVE PROJECT - Masjid Al Muttaqin Waringinsari Barat, Sukoharjo, Pringsewu, Lampung
+                        </li>
+                      </ul>
+                    </div>
+
+                    <div className="border-t border-slate-800 pt-4 text-xs text-slate-400 font-medium">
+                      &copy; 2026 MUTTAQIN CREATIVE PROJECT &mdash; JASMAMu KHGT System.
                     </div>
                   </div>
                 </section>
