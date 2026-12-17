@@ -1,6 +1,6 @@
 {
-  "name": "Jam Masjid Digital KHGT Muhammadiyah",
-  "description": "Aplikasi jam masjid TV digital layar penuh terintegrasi API resmi KHGT Muhammadiyah dengan panel admin ber-PIN, jadwal petugas Jumat, pergantian latar belakang, hitung mundur adzan, jeda iqamah, dan mode layar gelap shalat.",
+  "name": "JASMAMu KHGT System",
+  "description": "JASMAMu KHGT System adalah platform informasi layar digital (Smart Digital Signage) yang dirancang untuk mengintegrasikan akurasi waktu ibadah, media syiar dakwah, dan transparansi layanan jamaah dalam satu tampilan visual yang informatif dan elegan. Dikembangkan untuk menjawab kebutuhan modernisasi tata kelola informasi di lingkungan Masjid, Musala, serta Amal Usaha Muhammadiyah (AUM), sistem ini memadukan ketepatan standar penanggalan Persyarikatan dengan keandalan teknologi aplikasi masa kini.",
   "requestFramePermissions": ["geolocation"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

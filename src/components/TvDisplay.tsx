@@ -86,7 +86,7 @@ function formatRupiah(amount: number): string {
 }
 
 function formatIndonesianDate(date: Date): string {
-  return new Intl.DateTimeFormat('id-ID', {
+  const formatted = new Intl.DateTimeFormat('id-ID', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -95,6 +95,7 @@ function formatIndonesianDate(date: Date): string {
     .format(date)
     .replace(/\bJumat\b/g, "Jum'at")
     .replace(/\bJUMAT\b/g, "JUM'AT");
+  return `${formatted} M`;
 }
 
 function formatCompactDateId(ymd: string): string {
@@ -156,10 +157,10 @@ function resolveActiveHijriLabel(
     }
   }
 
-  return (rawLabel || 'Kalender Hijriah')
+  const cleaned = (rawLabel || 'Kalender Hijriah')
     .replace(/\s*\bKHGT\b/gi, '')
-    .replace(/\b(\d{3,4})\s+H\b/gi, '$1')
     .trim();
+  return cleaned.replace(/\b(\d{3,4})(?:\s*H)?$/i, '$1 H');
 }
 
 interface RunningTextTickerProps {
